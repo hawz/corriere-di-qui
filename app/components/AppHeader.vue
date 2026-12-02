@@ -1,5 +1,11 @@
 <script setup lang="ts">
 const route = useRoute()
+// Netlify serves `/about` as `/about/`: without the slash the menu would not know the page it is on.
+const currentPath = computed(() => withoutTrailingSlash(route.path))
+const currentSezione = computed(() => route.query.sezione)
+// RouterLink ignores the query, so on `/news` every Section link would be marked as the current page.
+// 'false' replaces `page` on the links of the other Sections.
+const ariaCurrent = (slug: string) => (currentSezione.value === slug ? 'page' : 'false')
 const menuOpen = ref(false)
 
 // Chiude il menu al cambio di rotta
@@ -49,16 +55,16 @@ const sezioni = await useSezioniConArticoli()
         <DataDiOggi />
         <nav :key="String(montata)" class="flex gap-5">
           <NuxtLink to="/" class="uppercase tracking-widest hover:text-newsred transition-colors"
-            :class="{ 'text-newsred border-b border-newsred': route.path === '/' }">
+            :class="{ 'text-newsred border-b border-newsred': currentPath === '/' }">
             Prima Pagina
           </NuxtLink>
           <NuxtLink v-for="sezione in sezioni" :key="sezione.slug" :to="`/news?sezione=${sezione.slug}`"
-            class="uppercase tracking-widest hover:text-newsred transition-colors"
-            :class="{ 'text-newsred border-b border-newsred': route.query.sezione === sezione.slug }">
+            :aria-current-value="ariaCurrent(sezione.slug)" class="uppercase tracking-widest hover:text-newsred transition-colors"
+            :class="{ 'text-newsred border-b border-newsred': currentSezione === sezione.slug }">
             {{ sezione.label }}
           </NuxtLink>
           <NuxtLink to="/about" class="uppercase tracking-widest hover:text-newsred transition-colors"
-            :class="{ 'text-newsred border-b border-newsred': route.path === '/about' }">
+            :class="{ 'text-newsred border-b border-newsred': currentPath === '/about' }">
             Chi siamo
           </NuxtLink>
         </nav>
@@ -87,17 +93,17 @@ const sezioni = await useSezioniConArticoli()
     <nav v-if="menuOpen" class="md:hidden border-b border-rule bg-white">
       <NuxtLink to="/" class="block px-4 py-3 text-xs uppercase tracking-widest font-sans
                border-b border-rule text-ink hover:text-newsred hover:bg-gray-50 transition-colors"
-        :class="{ 'text-newsred': route.path === '/' }" @click="menuOpen = false">
+        :class="{ 'text-newsred': currentPath === '/' }" @click="menuOpen = false">
         Prima Pagina
       </NuxtLink>
-      <NuxtLink v-for="sezione in sezioni" :key="sezione.slug" :to="`/news?sezione=${sezione.slug}`" class="block px-4 py-3 text-xs uppercase tracking-widest font-sans
+      <NuxtLink v-for="sezione in sezioni" :key="sezione.slug" :to="`/news?sezione=${sezione.slug}`" :aria-current-value="ariaCurrent(sezione.slug)" class="block px-4 py-3 text-xs uppercase tracking-widest font-sans
                border-b border-rule text-ink hover:text-newsred hover:bg-gray-50 transition-colors"
-        :class="{ 'text-newsred': route.query.sezione === sezione.slug }" @click="menuOpen = false">
+        :class="{ 'text-newsred': currentSezione === sezione.slug }" @click="menuOpen = false">
         {{ sezione.label }}
       </NuxtLink>
       <NuxtLink to="/about" class="block px-4 py-3 text-xs uppercase tracking-widest font-sans
                text-ink hover:text-newsred hover:bg-gray-50 transition-colors"
-        :class="{ 'text-newsred': route.path === '/about' }" @click="menuOpen = false">
+        :class="{ 'text-newsred': currentPath === '/about' }" @click="menuOpen = false">
         Chi siamo
       </NuxtLink>
     </nav>
