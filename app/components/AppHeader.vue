@@ -8,6 +8,8 @@ watch(() => route.path, () => { menuOpen.value = false })
 const page = await usePageData('pages/home')
 const sezioni = await useSezioniConArticoli()
 
+// Nell'HTML della build c'è il giorno della build; il browser scrive quello di oggi.
+// `data-allow-mismatch` sul testo evita che Vue segnali l'errore di idratazione dal giorno dopo la build.
 const today = computed(() => formatDate(new Date(), { weekday: 'long' }))
 </script>
 
@@ -41,7 +43,7 @@ const today = computed(() => formatDate(new Date(), { weekday: 'long' }))
       <!-- Meta row desktop -->
       <div class="hidden md:flex justify-between items-center text-xs text-muted
                   border-t border-rule mt-2 pt-2 font-sans">
-        <span>{{ today }}</span>
+        <span data-allow-mismatch="text">{{ today }}</span>
         <nav class="flex gap-5">
           <NuxtLink to="/" class="uppercase tracking-widest hover:text-newsred transition-colors"
             :class="{ 'text-newsred border-b border-newsred': route.path === '/' }">
@@ -62,7 +64,7 @@ const today = computed(() => formatDate(new Date(), { weekday: 'long' }))
 
       <!-- Meta row mobile: data + hamburger -->
       <div class="flex md:hidden justify-between items-center border-t border-rule mt-2 pt-2">
-        <span class="text-xs text-muted font-sans">{{ today }}</span>
+        <span class="text-xs text-muted font-sans" data-allow-mismatch="text">{{ today }}</span>
         <button class="text-ink p-1" :aria-expanded="menuOpen" aria-label="Apri menu" @click="menuOpen = !menuOpen">
           <!-- Hamburger icon -->
           <svg v-if="!menuOpen" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"

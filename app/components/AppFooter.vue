@@ -2,6 +2,7 @@
 const page = await usePageData('pages/home')
 const sezioni = await useSezioniConArticoli()
 
+// Come la data della testata: l'HTML ha l'anno della build, il browser scrive quello di oggi.
 const year = new Date().getFullYear()
 </script>
 
@@ -31,7 +32,7 @@ const year = new Date().getFullYear()
       <div class="text-xs font-sans text-muted space-y-1">
         <p>{{ page?.subtagline }}</p>
         <p>Giornale satirico: fatti, nomi e firme sono inventati</p>
-        <p>© {{ year }} Il Corriere di Qui</p>
+        <p data-allow-mismatch="text">© {{ year }} Il Corriere di Qui</p>
       </div>
 
     </div>
