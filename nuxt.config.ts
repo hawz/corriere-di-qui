@@ -41,6 +41,9 @@ export default defineNuxtConfig({
   },
 
   content: {
+    // The built-in SQLite of Node (>= 22.5, `.nvmrc` has 24) instead of better-sqlite3, a native module to compile on
+    // every machine and on Netlify. The option is still `experimental` in @nuxt/content.
+    experimental: { sqliteConnector: 'native' },
     renderer: {
       // I titoli restano con il loro id, ma il testo non diventa un link che prende lo stile dei link dell'Articolo.
       anchorLinks: false,
