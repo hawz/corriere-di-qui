@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { withoutTrailingSlash } from '../../app/utils/path'
+import { generatedPageFile, withoutTrailingSlash } from '../../app/utils/path'
 
 describe('withoutTrailingSlash', () => {
   it.each([
@@ -13,5 +13,17 @@ describe('withoutTrailingSlash', () => {
 
   it('keeps the home as `/`', () => {
     expect(withoutTrailingSlash('/')).toBe('/')
+  })
+})
+
+describe('generatedPageFile', () => {
+  it.each([
+    ['/', 'index.html'],
+    ['/about', 'about.html'],
+    ['/news', 'news.html'],
+    ['/news/buche-patrimonio-cittadino', 'news/buche-patrimonio-cittadino.html'],
+    ['/news/buche-patrimonio-cittadino/', 'news/buche-patrimonio-cittadino.html'],
+  ])('%s is written to %s', (path, expected) => {
+    expect(generatedPageFile(path)).toBe(expected)
   })
 })

@@ -4,6 +4,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { generatedPageFile } from '../app/utils/path.ts'
 import { verifyDeploy } from './verify-deploy/verify.ts'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -46,7 +47,7 @@ console.log(`Verifico ${siteUrl} con la build locale in .output/public\n`)
 const { problems, imageAddresses, socialImages } = await verifyDeploy({
   siteUrl,
   pages,
-  readBuildPage: path => readInside(BUILD, join(path, 'index.html'))?.toString('utf-8'),
+  readBuildPage: path => readInside(BUILD, generatedPageFile(path))?.toString('utf-8'),
   readPublicFile: path => readInside(PUBLIC, path),
   fetch,
 })

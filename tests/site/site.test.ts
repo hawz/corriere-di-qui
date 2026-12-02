@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import matter from 'gray-matter'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { generatedPageFile } from '../../app/utils/path'
 import { SEZIONI } from '../../app/utils/sezioni'
 
 const NEWS = fileURLToPath(new URL('../../content/news', import.meta.url))
@@ -38,7 +39,7 @@ const aboutPage = readYaml(ABOUT_PAGE) as { hero: { image: string } }
 const homePage = readYaml(HOME_PAGE) as { masthead: string, tagline: string }
 
 const read = (file: string) => readFileSync(join(OUTPUT, file), 'utf-8')
-const pageFile = (path: string) => join(path, 'index.html')
+const pageFile = generatedPageFile
 const blockOf = (path: string, tag: 'header' | 'footer') =>
   read(pageFile(path)).match(new RegExp(`<${tag}\\b.*?</${tag}>`, 's'))?.[0] ?? ''
 // Menu e footer ripetono i nomi delle Sezioni: `bodyOf` li toglie e lascia il corpo della pagina.
@@ -108,6 +109,24 @@ describe('sito generato', () => {
 
   it.each(articles)('$path ha la sua pagina, con l’indirizzo canonico del sito', ({ path }) => {
     expect(read(pageFile(path))).toContain(`<link rel="canonical" href="${siteUrl}${path}">`)
+  })
+
+  // Netlify serve la pagina `x.html` con 200 su `/x`, e reindirizza `/x/` a `/x`: la sitemap e il canonico usano la forma senza `/` (#19).
+  it('il canonico di ogni pagina è il suo indirizzo in sitemap (la home, senza la `/` finale)', () => {
+    const canonicals = ALL_PAGES.map(path => ({
+      path,
+      canonical: read(pageFile(path)).match(/<link rel="canonical" href="([^"]*)">/)?.[1],
+      loc: `${siteUrl}${path}`,
+    }))
+    for (const { path, canonical, loc } of canonicals) {
+      expect(canonical, path).toBe(path === '/' ? siteUrl : loc)
+      expect(entries.map(e => e.loc), path).toContain(loc)
+    }
+  })
+
+  it('nessuna pagina è una cartella con index.html: Netlify la reindirizzerebbe alla `/` finale', () => {
+    const folders = ALL_PAGES.filter(path => path !== '/' && existsSync(join(OUTPUT, path, 'index.html')))
+    expect(folders).toEqual([])
   })
 
   it.each(articles)('$path indica la Firma nei metadati', ({ path, firma }) => {
