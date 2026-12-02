@@ -1,0 +1,20 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      # One PR per month with all minor and patch updates.
+      # Major updates are not in any group, so each one gets its own PR.
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # Keeps the actions used by .github/workflows up to date.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
