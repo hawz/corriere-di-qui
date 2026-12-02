@@ -2,7 +2,8 @@
 const page = await usePageData('pages/home')
 const sezioni = await useSezioniConArticoli()
 
-// Come la data della testata: l'HTML ha l'anno della build, il browser scrive quello di oggi.
+// L'HTML ha l'anno della build e il browser scrive quello di oggi: cambiano solo dopo capodanno.
+// `data-allow-mismatch` sul testo evita l'errore di idratazione, e Vue corregge l'anno.
 const year = new Date().getFullYear()
 </script>
 
