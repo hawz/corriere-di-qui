@@ -137,6 +137,11 @@ describe('sito generato', () => {
     }
   })
 
+  // La data di oggi la scrive il browser dopo il montaggio: nell'HTML ci sarebbe il giorno della build.
+  it.each(ALL_PAGES)('la testata di %s non contiene una data', (path) => {
+    expect(blockOf(path, 'header')).not.toMatch(/\d{1,2} (gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre) \d{4}/)
+  })
+
   it('il filtro di /news propone solo le Sezioni con almeno un Articolo', () => {
     const buttons = [...bodyOf('/news').matchAll(/<button\b[^>]*>(.*?)<\/button>/gs)]
       .map(([, text]) => text?.replace(/<!--.*?-->/g, '').trim())
