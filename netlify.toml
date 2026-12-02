@@ -7,3 +7,9 @@
 [build.environment]
   # Deve restare uguale a .nvmrc: lo controlla `npm run test`.
   NODE_VERSION = "24.22.2"
+
+# Netlify serves a .xml file as application/xml: a feed reader (and the W3C validator) expects the type of the feed.
+[[headers]]
+  for = "/rss.xml"
+  [headers.values]
+    Content-Type = "application/rss+xml; charset=utf-8"

@@ -36,7 +36,7 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       // Nessuna pagina li collega, quindi il crawler della build non li troverebbe.
-      routes: ['/sitemap.xml', '/robots.txt'],
+      routes: ['/sitemap.xml', '/robots.txt', '/rss.xml'],
     },
   },
 

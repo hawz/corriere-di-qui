@@ -32,8 +32,10 @@ const year = new Date().getFullYear()
       <!-- Info -->
       <div class="text-xs font-sans text-muted space-y-1">
         <p>{{ page?.subtagline }}</p>
-        <p>Giornale satirico: fatti, nomi e firme sono inventati</p>
+        <p>{{ SATIRE_NOTICE }}</p>
         <p data-allow-mismatch="text">© {{ year }} Il Corriere di Qui</p>
+        <!-- A plain link: the feed is a file, not a route of the app. -->
+        <p><a :href="FEED_PATH" class="hover:text-newsred transition-colors">Feed RSS</a></p>
       </div>
 
     </div>
