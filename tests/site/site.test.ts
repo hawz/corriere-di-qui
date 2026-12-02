@@ -8,6 +8,7 @@ import { SEZIONI } from '../../app/utils/sezioni'
 const NEWS = fileURLToPath(new URL('../../content/news', import.meta.url))
 const NEWS_PAGE = fileURLToPath(new URL('../../content/pages/news.yml', import.meta.url))
 const ABOUT_PAGE = fileURLToPath(new URL('../../content/pages/about.yml', import.meta.url))
+const HOME_PAGE = fileURLToPath(new URL('../../content/pages/home.yml', import.meta.url))
 const OUTPUT = fileURLToPath(new URL('../../.output/public', import.meta.url))
 const STATIC_PAGES = ['/', '/news', '/about']
 const DEFAULT_SOCIAL_IMAGE = '/images/og-default.png'
@@ -19,6 +20,8 @@ const articles = readdirSync(NEWS, 'utf-8')
     const { data } = matter(readFileSync(join(NEWS, file), 'utf-8'))
     return {
       path: `/news/${file.slice(0, -'.md'.length)}`,
+      title: String(data.title),
+      description: String(data.description),
       date: String(data.date),
       firma: String(data.firma),
       sezione: SEZIONI.find(sezione => sezione.slug === data.sezione)?.label,
@@ -32,6 +35,7 @@ const ALL_PAGES = [...STATIC_PAGES, ...articles.map(a => a.path)]
 const readYaml = (file: string) => matter(`---\n${readFileSync(file, 'utf-8')}\n---`).data
 const newsPage = readYaml(NEWS_PAGE) as { title: string, hero: { subheading: string } }
 const aboutPage = readYaml(ABOUT_PAGE) as { hero: { image: string } }
+const homePage = readYaml(HOME_PAGE) as { masthead: string, tagline: string }
 
 const read = (file: string) => readFileSync(join(OUTPUT, file), 'utf-8')
 const pageFile = (path: string) => join(path, 'index.html')
@@ -57,6 +61,13 @@ const cdnRequest = (address: string) => {
 }
 // I file originali che le immagini di una pagina chiedono alla CDN.
 const originalsOf = (path: string) => [...new Set(imagesOf(path).map(tag => cdnRequest(attributeOf(tag, 'src')).url))]
+
+// Un valore di un file XML com'è scritto nel testo: i cinque caratteri speciali tornano quelli veri.
+const unescapeXml = (text: string) =>
+  text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, '\'').replace(/&amp;/g, '&')
+const tagOf = (xml: string, tag: string) => unescapeXml(xml.match(new RegExp(`<${tag}(?: [^>]*)?>(.*?)</${tag}>`, 's'))?.[1] ?? '')
+// Il numero di Articoli del feed è una regola del feed: qui è scritto per conto proprio.
+const ARTICLES_IN_FEED = 20
 
 const sezioniAttese = SEZIONI.filter(sezione => articles.some(article => article.sezione === sezione.label))
 
@@ -244,5 +255,66 @@ describe('sito generato', () => {
 
   it('esiste la pagina 404', () => {
     expect(existsSync(join(OUTPUT, '404.html'))).toBe(true)
+  })
+  describe('feed RSS', () => {
+    const FEED = '/rss.xml'
+    let feed: string
+    let items: string[]
+
+    beforeAll(() => {
+      feed = read('rss.xml')
+      items = [...feed.matchAll(/<item>(.*?)<\/item>/gs)].map(([, block]) => block ?? '')
+    })
+
+    // L'ordine è quello del più recente per primo; a parità di data, per indirizzo.
+    const expectedArticles = () =>
+      [...articles].sort((a, b) => b.date.localeCompare(a.date) || a.path.localeCompare(b.path)).slice(0, ARTICLES_IN_FEED)
+
+    it('ha il titolo e la descrizione del canale da home.yml, con l’avvertenza di satira', () => {
+      const channel = feed.replace(/<item>.*<\/item>/s, '')
+      expect(tagOf(channel, 'title')).toBe(homePage.masthead)
+      expect(tagOf(channel, 'link')).toBe(siteUrl)
+      expect(tagOf(channel, 'description')).toBe(`${homePage.tagline} Giornale satirico: fatti, nomi e firme sono inventati.`)
+      expect(tagOf(channel, 'language')).toBe('it')
+    })
+
+    it('si indica da sé con il proprio indirizzo', () => {
+      expect(feed).toContain(`<atom:link href="${siteUrl}${FEED}" rel="self" type="application/rss+xml"/>`)
+    })
+
+    it('ha una voce per ognuno degli ultimi Articoli, dal più recente', () => {
+      expect(items).toHaveLength(expectedArticles().length)
+      expect(items.map(item => tagOf(item, 'guid'))).toEqual(expectedArticles().map(article => article.path.slice(1)))
+    })
+
+    it('ogni voce ha titolo, descrizione, data, Firma e Sezione dell’Articolo', () => {
+      for (const [index, article] of expectedArticles().entries()) {
+        const item = items[index] ?? ''
+        expect(tagOf(item, 'title'), article.path).toBe(article.title)
+        expect(tagOf(item, 'description'), article.path).toBe(article.description)
+        expect(tagOf(item, 'pubDate'), article.path).toBe(new Date(`${article.date}T00:00:00Z`).toUTCString())
+        expect(tagOf(item, 'dc:creator'), article.path).toBe(article.firma)
+        expect(tagOf(item, 'category'), article.path).toBe(article.sezione)
+      }
+    })
+
+    it('la data dell’Articolo più recente è lastBuildDate', () => {
+      expect(tagOf(feed, 'lastBuildDate')).toBe(new Date(`${expectedArticles()[0]?.date}T00:00:00Z`).toUTCString())
+    })
+
+    // Il feed e la sitemap devono indicare lo stesso indirizzo: se uno cambia forma (#19), l'altro lo segue.
+    it('ogni indirizzo del feed è nella sitemap', () => {
+      const links = items.map(item => tagOf(item, 'link'))
+      expect(links).not.toEqual([])
+      expect(links.filter(link => !entries.some(entry => entry.loc === link))).toEqual([])
+    })
+
+    it.each(ALL_PAGES)('%s indica il feed nel head', (path) => {
+      expect(read(pageFile(path))).toContain(`<link rel="alternate" type="application/rss+xml" title="Il Corriere di Qui" href="${siteUrl}${FEED}">`)
+    })
+
+    it.each(ALL_PAGES)('il footer di %s ha il link al feed', (path) => {
+      expect(blockOf(path, 'footer')).toMatch(/<a\b[^>]*\shref="\/rss\.xml"[^>]*>\s*Feed RSS\s*<\/a>/)
+    })
   })
 })
