@@ -105,3 +105,31 @@ function formatAndWidthProblems(file: Buffer): string[] {
   if (!FORMATS.has(format)) return [`è un file ${format.toUpperCase()}: ${allowed}`]
   return width > MAX_WIDTH ? [`è largo ${width} px: il massimo è ${MAX_WIDTH} px`] : []
 }
+
+const SIGN_COUNT = 12
+// The box of the home grows with the longest prediction.
+const MAX_PREDICTION_LENGTH = 200
+
+/** The problems of content/pages/oroscopo.yml, one per item. */
+export function validateHoroscope(data: Frontmatter): string[] {
+  const signs = listProblems(data, 'segni')
+  const count = Array.isArray(data.segni) ? data.segni.length : 0
+  if (!signs.length && count !== SIGN_COUNT) signs.push(`segni: devono essere ${SIGN_COUNT}, sono ${count}`)
+  // An empty list of predictions is allowed: it turns the box off.
+  return [...signs, ...listProblems(data, 'previsioni', MAX_PREDICTION_LENGTH)]
+}
+
+// The problems of a list of texts, all different. A key with no entries is null in YAML, and counts as an empty list.
+function listProblems(data: Frontmatter, field: string, maxLength = Infinity): string[] {
+  if (!(field in data)) return [`${field}: campo mancante`]
+  const list = data[field] ?? []
+  if (!Array.isArray(list)) return [`${field}: deve essere una lista`]
+  return list.flatMap((entry: unknown, index) => {
+    if (typeof entry !== 'string' || !entry.trim()) return [`${field}: la voce ${index + 1} deve essere un testo non vuoto`]
+    if (list.indexOf(entry) < index) return [`${field}: "${entry}" è ripetuto`]
+    const { length } = [...entry]
+    return length > maxLength
+      ? [`${field}: la voce ${index + 1} è lunga ${length} caratteri: il massimo è ${maxLength}`]
+      : []
+  })
+}

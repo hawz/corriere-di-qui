@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { imageProblems, validateArticle, validateBodyImages } from './validators'
+import { imageProblems, validateArticle, validateBodyImages, validateHoroscope } from './validators'
 
 // A fake public/ and two fake lists: the tests do not depend on the real images, sections and bylines of the newspaper.
 const references = {
@@ -216,5 +216,51 @@ describe('validateBodyImages', () => {
 
   it('does not take the source of a video for an image', async () => {
     expect(await problemsOf('<video controls><source src="/video/prova.mp4"></video>')).toEqual([])
+  })
+})
+
+describe('validateHoroscope', () => {
+  const signs = Array.from({ length: 12 }, (_, index) => `Segno ${index + 1}`)
+  const valid = { segni: signs, previsioni: ['Prima.', 'Seconda.'] }
+  const withSigns = (segni: unknown) => validateHoroscope({ ...valid, segni })
+  const withPredictions = (previsioni: unknown) => validateHoroscope({ ...valid, previsioni })
+
+  it('accepts twelve signs and some predictions', () => {
+    expect(validateHoroscope(valid)).toEqual([])
+  })
+
+  // That is how the box is turned off. YAML reads `previsioni:` with no entries as null.
+  it.each([[[]], [null]])('accepts an empty list of predictions (%j)', (previsioni) => {
+    expect(withPredictions(previsioni)).toEqual([])
+  })
+
+  it('reports the two missing fields', () => {
+    expect(validateHoroscope({})).toEqual(['segni: campo mancante', 'previsioni: campo mancante'])
+  })
+
+  it('rejects a text in place of a list', () => {
+    expect(withPredictions('Prima.')).toEqual(['previsioni: deve essere una lista'])
+  })
+
+  it.each([11, 13])('rejects %i signs', (count) => {
+    expect(withSigns(Array.from({ length: count }, (_, index) => `Segno ${index}`)))
+      .toEqual([`segni: devono essere 12, sono ${count}`])
+  })
+
+  it('rejects a repeated sign', () => {
+    expect(withSigns([...signs.slice(1), signs[1]])).toEqual(['segni: "Segno 2" è ripetuto'])
+  })
+
+  it('rejects a repeated prediction', () => {
+    expect(withPredictions(['Prima.', 'Prima.'])).toEqual(['previsioni: "Prima." è ripetuto'])
+  })
+
+  it.each(['', '   ', 7, null])('rejects an entry that is not a text (%j)', (entry) => {
+    expect(withPredictions(['Prima.', entry])).toEqual(['previsioni: la voce 2 deve essere un testo non vuoto'])
+  })
+
+  it('accepts a prediction of 200 characters and rejects one more', () => {
+    expect(withPredictions(['è'.repeat(200)])).toEqual([])
+    expect(withPredictions(['è'.repeat(201)])).toEqual(['previsioni: la voce 1 è lunga 201 caratteri: il massimo è 200'])
   })
 })

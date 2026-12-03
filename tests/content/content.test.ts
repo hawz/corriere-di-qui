@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_SOCIAL_IMAGE } from '../../app/utils/images'
 import { SECTIONS } from '../../app/utils/sections'
 import { articleFiles, readArticle, readPageFile } from '../../scripts/content-files'
-import { imageProblems, validateArticle, validateBodyImages } from './validators'
+import { imageProblems, validateArticle, validateBodyImages, validateHoroscope } from './validators'
 
 const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url))
 
@@ -32,6 +32,12 @@ describe('content/pages/about.yml', () => {
   it('has an image within the limits', () => {
     const problems = imageProblems(String(about.hero?.image ?? ''), PUBLIC)
     expectNoProblems('content/pages/about.yml', problems.map(problem => `hero.image: ${problem}`))
+  })
+})
+
+describe('content/pages/oroscopo.yml', () => {
+  it('has twelve signs and predictions within the limits', () => {
+    expectNoProblems('content/pages/oroscopo.yml', validateHoroscope(readPageFile('oroscopo').data))
   })
 })
 

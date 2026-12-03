@@ -10,6 +10,10 @@ interface PageData {
     title?: string
     hero?: { heading?: string, subheading?: string }
   }
+  'pages/oroscopo': {
+    segni?: string[]
+    previsioni?: string[]
+  }
   'pages/about': {
     title?: string
     hero?: { heading?: string, image?: string }

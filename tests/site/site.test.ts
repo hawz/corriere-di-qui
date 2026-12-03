@@ -190,6 +190,34 @@ describe('generated site', () => {
     expect(mustAppear.map(a => a.path).filter(path => !bodyOf('/').includes(`href="${path}"`))).toEqual([])
   })
 
+  // With no predictions in oroscopo.yml the home has no box of the horoscope.
+  const predictions = (readPageFile('oroscopo').data as { previsioni: string[] | null }).previsioni ?? []
+  const horoscopeBox = () => bodyOf('/').match(/<section\b[^>]*\saria-label="Oroscopo".*?<\/section>/s)
+
+  it('the home has the horoscope between the lead block and the grid, only if there are predictions', () => {
+    const box = horoscopeBox()
+    if (!predictions.length) {
+      expect(box).toBeNull()
+      return
+    }
+    expect(box).not.toBeNull()
+    const leadBlockEnd = bodyOf('/').indexOf('</aside>')
+    expect(box!.index).toBeGreaterThan(leadBlockEnd)
+    // The cards of the grid are links: none comes before the box.
+    expect(bodyOf('/').slice(leadBlockEnd, box!.index)).not.toContain('<a ')
+  })
+
+  // A sign and a prediction drawn during the build would be the same for every reader: the browser draws them.
+  it.runIf(predictions.length)('the box of the horoscope has only its label in the generated page', () => {
+    const text = horoscopeBox()?.[0].replace(/<!--.*?-->/gs, '').replace(/<[^>]*>/g, '').trim()
+    expect(text).toBe('⚑ Oroscopo')
+  })
+
+  it('only the home has the horoscope', () => {
+    const others = ALL_PAGES.filter(path => path !== '/')
+    expect(others.filter(path => bodyOf(path).includes('aria-label="Oroscopo"'))).toEqual([])
+  })
+
   // The static 404 is an empty shell: the browser draws the footer, and it must be checked there.
   it.each(ALL_PAGES)('the footer of %s warns that everything is made up', (path) => {
     expect(blockOf(path, 'footer')).toContain('Giornale satirico: fatti, nomi e firme sono inventati')

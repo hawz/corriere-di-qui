@@ -63,6 +63,8 @@ usePageSeo({
       </aside>
     </div>
 
+    <HoroscopeBox />
+
     <!-- 3-COLUMN GRID → 1 on mobile, 2 on tablet, 3 on desktop -->
     <ArticleGrid :articles="grid" class="border-b border-rule pb-6 md:pb-8 mb-6 md:mb-8" />
 
