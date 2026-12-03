@@ -390,9 +390,9 @@ describe('verifyDeploy: immagini della CDN', () => {
   })
 
   it.each([
-    { caso: 'ingrandita oltre il file', requested: 1600, received: 1600, expected: 1300 },
-    { caso: 'non ridimensionata', requested: 400, received: 1300, expected: 400 },
-  ])('segnala un’immagine $caso', async ({ requested, received, expected }) => {
+    { fault: 'ingrandita oltre il file', requested: 1600, received: 1600, expected: 1300 },
+    { fault: 'non ridimensionata', requested: 400, received: 1300, expected: 400 },
+  ])('segnala un’immagine $fault', async ({ requested, received, expected }) => {
     const { faults, verify } = fakeSite()
     faults.cdn = ({ url, accept }) => accept === '*/*' && url.search.includes(`w=${requested}&url=%2Fimages%2Funo`)
       ? { type: 'image/webp', body: webp(received) }

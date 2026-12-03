@@ -7,7 +7,7 @@ defineProps<{
 </script>
 
 <template>
-  <span class="text-[10px] uppercase tracking-widest font-sans font-medium" :class="sezioneTextClass(section)">
-    {{ sezioneLabel(section) }}
+  <span class="text-[10px] uppercase tracking-widest font-sans font-medium" :class="sectionTextClass(section)">
+    {{ sectionName(section) }}
   </span>
 </template>

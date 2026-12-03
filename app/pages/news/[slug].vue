@@ -26,7 +26,7 @@ usePageSeo({
   path: articlePath(stem),
   type: 'article',
   publishedAt: article.value.date,
-  firma: article.value.firma,
+  byline: article.value.firma,
 })
 </script>
 

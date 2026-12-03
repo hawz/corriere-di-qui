@@ -5,21 +5,21 @@ const router = useRouter()
 const page = await usePageData('pages/news')
 
 const articles = await useArticles()
-const sezioni = await useSezioniConArticoli()
+const sections = await useSectionsWithArticles()
 
 // Legge sempre dalla URL, non da un ref locale
-const activeSezione = computed(() => route.query[SECTION_PARAM] ?? null)
+const activeSection = computed(() => route.query[SECTION_PARAM] ?? null)
 
 // Aggiorna la URL quando si cambia Sezione
-function setSezione(slug: string | null) {
+function setSection(slug: string | null) {
   router.push({
     query: slug ? { [SECTION_PARAM]: slug } : {},
   })
 }
 
 const filtered = computed(() => {
-  if (!activeSezione.value) return articles.value
-  return articles.value.filter(a => a.sezione === activeSezione.value)
+  if (!activeSection.value) return articles.value
+  return articles.value.filter(a => a.sezione === activeSection.value)
 })
 
 const featured = computed(() => filtered.value[0] ?? null)
@@ -45,16 +45,16 @@ usePageSeo({
 
     <!-- Filtri per Sezione -->
     <div class="flex gap-4 mb-8 flex-wrap">
-      <button class="text-xs uppercase tracking-widest font-sans pb-0.5 transition-colors" :class="activeSezione === null
+      <button class="text-xs uppercase tracking-widest font-sans pb-0.5 transition-colors" :class="activeSection === null
         ? 'text-ink border-b-2 border-ink'
-        : 'text-muted hover:text-ink'" @click="setSezione(null)">
+        : 'text-muted hover:text-ink'" @click="setSection(null)">
         Tutti
       </button>
-      <button v-for="sezione in sezioni" :key="sezione.slug"
-        class="text-xs uppercase tracking-widest font-sans pb-0.5 transition-colors" :class="activeSezione === sezione.slug
-          ? `${sezione.textClass} border-b-2 ${sezione.borderClass}`
-          : 'text-muted hover:text-ink'" @click="setSezione(sezione.slug)">
-        {{ sezione.label }}
+      <button v-for="section in sections" :key="section.slug"
+        class="text-xs uppercase tracking-widest font-sans pb-0.5 transition-colors" :class="activeSection === section.slug
+          ? `${section.textClass} border-b-2 ${section.borderClass}`
+          : 'text-muted hover:text-ink'" @click="setSection(section.slug)">
+        {{ section.label }}
       </button>
     </div>
 

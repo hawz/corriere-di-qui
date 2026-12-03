@@ -1,7 +1,7 @@
 <script setup lang="ts">
-const articles = await useArticles(ARTICOLI_IN_HOME)
+const articles = await useArticles(ARTICLES_ON_HOME)
 
-const home = computed(() => componiHome(articles.value))
+const home = computed(() => arrangeHome(articles.value))
 const lead = computed(() => home.value.lead)
 const sidebar = computed(() => home.value.sidebar)
 const grid = computed(() => home.value.grid)

@@ -1,19 +1,19 @@
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { IMMAGINE_SOCIAL_PREDEFINITA } from '../../app/utils/immagini'
-import { SEZIONI } from '../../app/utils/sezioni'
+import { DEFAULT_SOCIAL_IMAGE } from '../../app/utils/images'
+import { SECTIONS } from '../../app/utils/sections'
 import { articleFiles, readArticle, readPageFile } from '../../scripts/content-files'
 import { imageProblems, validateArticle, validateBodyImages } from './validators'
 
 const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url))
 
 const { data: about, source: aboutSource } = readPageFile('about')
-const redazione: { name: string }[] = about.team?.items ?? []
+const newsroom: { name: string }[] = about.team?.items ?? []
 
-const riferimenti = {
+const references = {
   publicDir: PUBLIC,
-  sezioni: SEZIONI.map(sezione => sezione.slug),
-  firme: redazione.map(firma => firma.name),
+  sections: SECTIONS.map(section => section.slug),
+  bylines: newsroom.map(member => member.name),
 }
 
 // Il messaggio di errore porta il file e un problema per riga.
@@ -37,7 +37,7 @@ describe('content/pages/about.yml', () => {
 
 describe('immagine predefinita per i social', () => {
   it('è entro i limiti', () => {
-    expectNoProblems('app/utils/immagini.ts', imageProblems(IMMAGINE_SOCIAL_PREDEFINITA, PUBLIC))
+    expectNoProblems('app/utils/images.ts', imageProblems(DEFAULT_SOCIAL_IMAGE, PUBLIC))
   })
 })
 
@@ -48,12 +48,12 @@ describe('content/news', () => {
   })
 
   it('legge la Redazione da "Chi siamo"', () => {
-    expect(riferimenti.firme).not.toEqual([])
+    expect(references.bylines).not.toEqual([])
   })
 
   it.each(articles)('%s ha tutti i campi, con Sezione e Firma del giornale, e immagini entro i limiti', async (file) => {
     const { data, body } = readArticle(file)
     expectNoProblems(`content/news/${file}`,
-      [...validateArticle(data, riferimenti), ...await validateBodyImages(body, PUBLIC)])
+      [...validateArticle(data, references), ...await validateBodyImages(body, PUBLIC)])
   })
 })

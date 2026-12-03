@@ -4,6 +4,6 @@ export const useSiteConfig = () => ({
   siteUrl: useRuntimeConfig().public.siteUrl,
   description: `Notizie locali, tech e satira. ${TAGLINE}`,
   // twitterHandle: '@ilcorrierediqui', // ← optional
-  defaultImage: IMMAGINE_SOCIAL_PREDEFINITA,
+  defaultImage: DEFAULT_SOCIAL_IMAGE,
   locale: 'it_IT',
 })
