@@ -1,28 +1,17 @@
 <script setup lang="ts">
-import type { NewsCollectionItem } from '@nuxt/content'
+const articles = await useArticles(ARTICOLI_IN_HOME)
 
-const { data: articles } = await useAsyncData('home-articles', () =>
-  queryCollection('news')
-    .order('date', 'DESC')
-    .limit(ARTICOLI_IN_HOME)
-    .all()
-)
-
-const home = computed(() => componiHome(articles.value ?? []))
+const home = computed(() => componiHome(articles.value))
 const lead = computed(() => home.value.lead)
 const sidebar = computed(() => home.value.sidebar)
 const grid = computed(() => home.value.grid)
-
-function slug(art: NewsCollectionItem) {
-  return art.stem?.split('/').pop() ?? ''
-}
 
 const site = useSiteConfig()
 
 usePageSeo({
   title: site.siteName,
   description: site.description,
-  url: site.siteUrl,
+  path: '/',
 })
 </script>
 
@@ -40,7 +29,7 @@ usePageSeo({
             :class="sezioneTextClass(lead.sezione)">
             {{ sezioneLabel(lead.sezione) }}
           </span>
-          <NuxtLink :to="`/news/${slug(lead)}`">
+          <NuxtLink :to="articlePath(lead.stem)">
             <h2 class="font-serif text-2xl md:text-4xl font-black leading-tight
                        text-ink mt-1 mb-2 hover:text-newsred transition-colors">
               {{ lead.title }}
@@ -58,7 +47,7 @@ usePageSeo({
           <p class="font-body italic text-base md:text-lg text-ink leading-relaxed mb-3">
             {{ lead.description }}
           </p>
-          <NuxtLink :to="`/news/${slug(lead)}`" class="font-sans text-xs uppercase tracking-widest text-newsred
+          <NuxtLink :to="articlePath(lead.stem)" class="font-sans text-xs uppercase tracking-widest text-newsred
                            border-b border-newsred pb-0.5 hover:opacity-70 transition-opacity">
             Leggi l'articolo →
           </NuxtLink>
@@ -73,7 +62,7 @@ usePageSeo({
             :class="sezioneTextClass(art.sezione)">
             {{ sezioneLabel(art.sezione) }}
           </span>
-          <NuxtLink :to="`/news/${slug(art)}`">
+          <NuxtLink :to="articlePath(art.stem)">
             <h3 class="font-serif text-sm md:text-base font-bold leading-snug
                        text-ink mt-1 hover:text-newsred transition-colors">
               {{ art.title }}

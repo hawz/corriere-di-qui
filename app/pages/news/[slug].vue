@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import type { NewsCollectionItem } from '@nuxt/content'
-
 const route = useRoute()
+const stem = articleStem(String(route.params.slug))
 
 const { data: found } = await useAsyncData(`article-${route.params.slug}`, () =>
-  queryCollection('news').where('stem', '=', `news/${route.params.slug}`).first()
+  queryCollection('news').where('stem', '=', stem).first()
 )
 
 // Un Articolo inesistente è un vero 404: la pagina la mostra app/error.vue.
@@ -14,27 +13,17 @@ if (!found.value) {
 // Dopo il controllo l'Articolo c'è, anche per il tipo.
 const article = computed(() => found.value!)
 
-const { data: allArticles } = await useAsyncData('all-articles-nav', () =>
-  queryCollection('news').order('date', 'DESC').all()
-)
+const allArticles = await useArticles()
 
-const currentIndex = computed(() =>
-  (allArticles.value ?? []).findIndex(a => slug(a) === route.params.slug)
-)
-const prev = computed(() => allArticles.value?.[currentIndex.value + 1] ?? null)
-const next = computed(() => allArticles.value?.[currentIndex.value - 1] ?? null)
-
-function slug(art: NewsCollectionItem) {
-  return art.stem?.split('/').pop() ?? ''
-}
-
-const site = useSiteConfig()
+const currentIndex = computed(() => allArticles.value.findIndex(a => a.stem === stem))
+const prev = computed(() => allArticles.value[currentIndex.value + 1] ?? null)
+const next = computed(() => allArticles.value[currentIndex.value - 1] ?? null)
 
 usePageSeo({
   title: article.value.title,
   description: article.value.description,
   image: article.value.image,
-  url: `${site.siteUrl}/news/${route.params.slug}`,
+  path: articlePath(stem),
   type: 'article',
   publishedAt: article.value.date,
   firma: article.value.firma,
@@ -90,13 +79,13 @@ usePageSeo({
 
     <!-- Navigazione articoli -->
     <div class="grid grid-cols-2 gap-6 border-t border-rule mt-12 pt-8">
-      <NuxtLink v-if="prev" :to="`/news/${slug(prev)}`" class="group flex flex-col gap-1">
+      <NuxtLink v-if="prev" :to="articlePath(prev.stem)" class="group flex flex-col gap-1">
         <span class="text-xs font-sans uppercase tracking-widest text-muted">← Precedente</span>
         <span class="font-serif font-bold text-ink group-hover:text-newsred transition-colors leading-snug">
           {{ prev.title }}
         </span>
       </NuxtLink>
-      <NuxtLink v-if="next" :to="`/news/${slug(next)}`" class="group flex flex-col gap-1 text-right ml-auto">
+      <NuxtLink v-if="next" :to="articlePath(next.stem)" class="group flex flex-col gap-1 text-right ml-auto">
         <span class="text-xs font-sans uppercase tracking-widest text-muted">Successivo →</span>
         <span class="font-serif font-bold text-ink group-hover:text-newsred transition-colors leading-snug">
           {{ next.title }}

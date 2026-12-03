@@ -3,7 +3,7 @@ export const usePageSeo = ({
   title,
   description,
   image,
-  url,
+  path,
   type = 'website',
   publishedAt,
   firma,
@@ -11,19 +11,20 @@ export const usePageSeo = ({
   title?: string
   description?: string
   image?: string
-  url?: string
+  /** The path of the page, like `/about`: the canonical address is built from it. */
+  path: string
   type?: 'website' | 'article'
   publishedAt?: string
   firma?: string
 }) => {
   const site = useSiteConfig()
 
-  const fullTitle = title ? `${title} — ${site.siteName}` : site.siteName
+  const fullTitle = pageTitle(title, site.siteName)
   const metaDescription = description ?? site.description
   // I social non garantiscono il WebP: per loro la CDN genera un JPEG largo 1200 px.
   const socialImage = useImage()(image ?? site.defaultImage, { width: 1200, format: 'jpg' })
   const metaImage = socialImage.startsWith('http') ? socialImage : `${site.siteUrl}${socialImage}`
-  const canonicalUrl = url ?? site.siteUrl
+  const canonical = canonicalUrl(site.siteUrl, path)
 
   useSeoMeta({
     // Base
@@ -34,7 +35,7 @@ export const usePageSeo = ({
     ogTitle: fullTitle,
     ogDescription: metaDescription,
     ogImage: metaImage,
-    ogUrl: canonicalUrl,
+    ogUrl: canonical,
     ogType: type,
     ogLocale: site.locale,
     ogSiteName: site.siteName,
@@ -58,7 +59,7 @@ export const usePageSeo = ({
   // Canonical URL
   useHead({
     link: [
-      { rel: 'canonical', href: canonicalUrl },
+      { rel: 'canonical', href: canonical },
     ],
   })
 }

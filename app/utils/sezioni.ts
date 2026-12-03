@@ -14,12 +14,14 @@ export function sezioniConArticoli(articoli: { sezione?: string }[]) {
   return SEZIONI.filter(sezione => articoli.some(articolo => articolo.sezione === sezione.slug))
 }
 
+const findSection = (slug: string | undefined) => SEZIONI.find(sezione => sezione.slug === slug)
+
 /** Il nome di una Sezione per chi legge; vuoto se non è nell'elenco. */
 export function sezioneLabel(slug: string | undefined): string {
-  return SEZIONI.find(sezione => sezione.slug === slug)?.label ?? ''
+  return findSection(slug)?.label ?? ''
 }
 
 /** La classe del colore di una Sezione; grigio se non è nell'elenco. */
 export function sezioneTextClass(slug: string | undefined): string {
-  return SEZIONI.find(sezione => sezione.slug === slug)?.textClass ?? 'text-muted'
+  return findSection(slug)?.textClass ?? 'text-muted'
 }
