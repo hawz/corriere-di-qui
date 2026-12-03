@@ -3,8 +3,8 @@ const page = await usePageData('pages/home')
 const sections = await useSectionsWithArticles()
 const entries = computed(() => menuEntries(sections.value))
 
-// L'HTML ha l'anno della build e il browser scrive quello di oggi: cambiano solo dopo capodanno.
-// `data-allow-mismatch` sul testo evita l'errore di idratazione, e Vue corregge l'anno.
+// The HTML has the year of the build and the browser writes the current one: they differ only after New Year.
+// `data-allow-mismatch` on the text avoids the hydration error, and Vue corrects the year.
 const year = new Date().getFullYear()
 </script>
 
@@ -20,7 +20,7 @@ const year = new Date().getFullYear()
         </p>
       </div>
 
-      <!-- Sezioni -->
+      <!-- Sections -->
       <nav class="flex flex-col gap-1 text-sm font-sans text-muted md:shrink-0">
         <NuxtLink v-for="entry in entries" :key="entry.path" :to="entry.path"
           class="hover:text-newsred transition-colors">

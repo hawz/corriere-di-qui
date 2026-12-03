@@ -3,19 +3,19 @@ import { imageMeta } from 'image-meta'
 import { describe, expect, it } from 'vitest'
 import { verifyDeploy } from '../../scripts/verify-deploy/verify'
 
-// Un'anteprima: le sue pagine, come la build locale, indicano per i social l'indirizzo della produzione.
+// A preview: its pages, like the local build, give social networks the production address.
 const SITE = 'https://deploy-preview-1--giornale.netlify.app'
 const PAGES = ['/', '/news/uno']
 
 const PRODUCTION = 'https://giornale.netlify.app'
 
-// Gli indirizzi come li scrive Nuxt: nelle immagini `&` diventa `&amp;`, nei meta resta com'è.
+// The addresses as Nuxt writes them: in images `&` becomes `&amp;`, in metas it stays as is.
 const cdn = (width: number, file: string) => `/.netlify/images?fm=webp&w=${width}&url=%2Fimages%2F${file}`
 const social = (file: string) => `${PRODUCTION}/.netlify/images?fm=jpg&w=1200&url=%2Fimages%2F${file}`
 const escape = (text: string) => text.replaceAll('&', '&amp;')
 const image = (file: string, widths: number[]) => {
   const srcset = widths.map(width => `${cdn(width, file)} ${width}w`).join(', ')
-  // Il `>` in `alt` e l'apostrofo in `onerror` sono lì per mettere alla prova la lettura dei tag.
+  // The `>` in `alt` and the apostrophe in `onerror` are there to put tag reading to the test.
   return `<img sizes="100vw" srcset="${escape(srcset)}" onerror="this.setAttribute(&#39;data-error&#39;, 1)" alt="Prima > dopo" src="${escape(cdn(widths.at(-1)!, file))}">`
 }
 // Each page uses its own picture, so the picture also says which address the page declares as canonical.
@@ -30,7 +30,7 @@ const html = (file: string) => `<!DOCTYPE html><html><head>
 <meta name="twitter:image" content="${social(file)}">
 </head><body>${image(file, [400, 1600])}</body></html>`
 
-// Bastano le intestazioni dei file: da lì si leggono il formato e la larghezza.
+// The file headers are enough: format and width are read from there.
 const bytes = (...parts: (string | number[])[]) =>
   new Uint8Array(parts.flatMap(part => typeof part === 'string' ? [...Buffer.from(part)] : part))
 const webp = (width: number) => bytes('RIFF', [22, 0, 0, 0], 'WEBPVP8X', [10, 0, 0, 0, 0, 0, 0, 0],
@@ -52,20 +52,20 @@ interface SentRequest {
   userAgent: string | null
 }
 
-/** Un sito finto, in cui tutto è a posto: ogni test ne guasta una parte. */
+/** A fake site where everything is fine: each test breaks a part of it. */
 function fakeSite() {
   const build: Record<string, string> = { '/': html('prima.webp'), '/news/uno': html('uno.webp') }
   const remote: Record<string, Reply> = Object.fromEntries(
     Object.entries(build).map(([path, body]) => [path, { body }]))
   remote['/sitemap.xml'] = { type: 'application/xml', body: sitemap(`${PRODUCTION}/`, `${PRODUCTION}/news/uno`) }
   remote['/rss.xml'] = { type: 'application/rss+xml', body: feed(`${PRODUCTION}/news/uno`) }
-  // Le pagine chiedono anche 1600 px, più di quanto sono larghi i file.
+  // The pages also ask for 1600 px, more than the files are wide.
   const publicFiles: Record<string, Uint8Array> = { '/images/prima.webp': webp(1400), '/images/uno.webp': webp(1300) }
   const requests: SentRequest[] = []
-  /** Con `cdn` un test cambia le risposte della Netlify Image CDN a certe richieste. */
+  /** With `cdn` a test changes the Netlify Image CDN responses to certain requests. */
   const faults: { cdn?: (request: SentRequest & { url: URL }) => Reply | undefined } = {}
 
-  /** Come la CDN: converte nel formato `fm` e non ingrandisce. */
+  /** Like the CDN: converts to the `fm` format and does not upscale. */
   const transform = (url: URL): Reply => {
     const original = publicFiles[url.searchParams.get('url')!]
     if (!original) return { status: 404 }
@@ -97,7 +97,7 @@ function fakeSite() {
     fetch,
   })
 
-  /** Mette la stessa pagina nella build e sul sito. */
+  /** Puts the same page in the build and on the site. */
   const writePage = (path: string, content: string) => {
     build[path] = content
     remote[path] = { body: content }
@@ -106,25 +106,25 @@ function fakeSite() {
   return { build, remote, publicFiles, requests, faults, writePage, verify }
 }
 
-/** Il testo di una pagina del sito finto. */
+/** The text of a page of the fake site. */
 function textOf(reply: Reply | undefined): string {
   if (typeof reply?.body !== 'string') throw new Error('la risposta non è una pagina')
   return reply.body
 }
 
-describe('verifyDeploy: pagine', () => {
-  it('non segnala niente se le pagine rispondono e il resto è 404', async () => {
+describe('verifyDeploy: pages', () => {
+  it('reports nothing if the pages answer and the rest is 404', async () => {
     const { verify } = fakeSite()
     expect((await verify()).problems).toEqual([])
   })
 
-  it('segnala una pagina che non risponde', async () => {
+  it('reports a page that does not answer', async () => {
     const { remote, verify } = fakeSite()
     delete remote['/news/uno']
     expect((await verify()).problems).toEqual([{ page: '/news/uno', message: 'risponde con stato 404, atteso 200' }])
   })
 
-  it('segnala un indirizzo inesistente che non risponde 404', async () => {
+  it('reports a missing address that does not answer 404', async () => {
     const { remote, verify } = fakeSite()
     remote['/news/articolo-inesistente'] = { status: 200, body: html('prima.webp') }
     expect((await verify()).problems).toEqual([
@@ -132,7 +132,7 @@ describe('verifyDeploy: pagine', () => {
     ])
   })
 
-  it('segnala una richiesta che fallisce, con il motivo', async () => {
+  it('reports a failed request, with the reason', async () => {
     const result = await verifyDeploy({
       siteUrl: SITE,
       pages: ['/'],
@@ -145,7 +145,7 @@ describe('verifyDeploy: pagine', () => {
     expect(result.problems).toContainEqual({ page: '/', message: 'richiesta fallita: fetch failed (getaddrinfo ENOTFOUND)' })
   })
 
-  it('segnala una pagina che manca nella build locale', async () => {
+  it('reports a page missing from the local build', async () => {
     const { build, verify } = fakeSite()
     delete build['/news/uno']
     expect((await verify()).problems).toEqual([
@@ -247,8 +247,8 @@ describe('verifyDeploy: RSS feed', () => {
     ])
   })
 
-  // Without splitting by item, the link of the next Articolo would be taken for this one.
-  it('reports an Articolo of the feed without a link', async () => {
+  // Without splitting by item, the link of the next article would be taken for this one.
+  it('reports an article of the feed without a link', async () => {
     const { remote, verify } = fakeSite()
     remote['/rss.xml']!.body = feed(`${PRODUCTION}/news/uno`).replace('<item>', '<item></item><item>')
     expect((await verify()).problems).toEqual([{ page: '/rss.xml', message: 'un Articolo non ha il suo <link>' }])
@@ -264,15 +264,15 @@ describe('verifyDeploy: RSS feed', () => {
   })
 })
 
-describe('verifyDeploy: confronto con la build locale', () => {
-  /** Cambia la pagina di /news/uno sul sito, non nella build. */
+describe('verifyDeploy: comparison with the local build', () => {
+  /** Changes the /news/uno page on the site, not in the build. */
   const publish = async (change: (page: string) => string) => {
     const { remote, verify } = fakeSite()
     remote['/news/uno']!.body = change(textOf(remote['/news/uno']))
     return (await verify()).problems
   }
 
-  it('segnala gli indirizzi di src e srcset diversi, con la pagina', async () => {
+  it('reports differing src and srcset addresses, with the page', async () => {
     const problems = await publish(page => page.replace('w=400', 'w=500').replace(' 400w', ' 500w'))
     expect(problems).toEqual([{
       page: '/news/uno',
@@ -284,13 +284,13 @@ describe('verifyDeploy: confronto con la build locale', () => {
     }])
   })
 
-  it('segnala un’immagine in meno', async () => {
+  it('reports a missing image', async () => {
     const problems = await publish(page => page.replace(/<img .*?">(?=<\/body>)/, ''))
     expect(problems).toHaveLength(1)
     expect(problems[0]?.message).toContain(`solo nella build: src ${cdn(1600, 'uno.webp')}`)
   })
 
-  it('segnala le stesse immagini in un ordine diverso', async () => {
+  it('reports the same images in a different order', async () => {
     const { build, remote, verify } = fakeSite()
     const [first, second] = [image('uno.webp', [400]), image('prima.webp', [400])]
     build['/news/uno'] = build['/news/uno']!.replace('</body>', `${first}${second}</body>`)
@@ -300,7 +300,7 @@ describe('verifyDeploy: confronto con la build locale', () => {
     ])
   })
 
-  it.each(['og:image', 'twitter:image'])('segnala un %s diverso', async (meta) => {
+  it.each(['og:image', 'twitter:image'])('reports a different %s', async (meta) => {
     const problems = await publish(page => page.replace(
       new RegExp(`("${meta}" content=")[^"]*`), `$1${social('prima.webp')}`))
     expect(problems).toEqual([{
@@ -313,8 +313,8 @@ describe('verifyDeploy: confronto con la build locale', () => {
     }])
   })
 
-  // Se mancasse in entrambe, le due pagine coinciderebbero.
-  it('segnala un meta che manca, anche se manca pure nella build', async () => {
+  // If it were missing from both, the two pages would match.
+  it('reports a missing meta, even if it is missing from the build too', async () => {
     const { build, remote, verify } = fakeSite()
     const without = (page: string) => page.replace(/<meta name="twitter:image"[^>]*>/, '')
     build['/news/uno'] = without(build['/news/uno']!)
@@ -322,7 +322,7 @@ describe('verifyDeploy: confronto con la build locale', () => {
     expect((await verify()).problems).toEqual([{ page: '/news/uno', message: 'manca il meta twitter:image' }])
   })
 
-  it('segnala un indirizzo con /_ipx/, anche se è così pure nella build', async () => {
+  it('reports an address with /_ipx/, even if the build has it too', async () => {
     const { build, remote, verify } = fakeSite()
     const withIpx = (page: string) => page.replace('<body>', '<body><img src="/_ipx/f_webp/images/uno.webp">')
     build['/news/uno'] = withIpx(build['/news/uno']!)
@@ -332,18 +332,18 @@ describe('verifyDeploy: confronto con la build locale', () => {
     ])
   })
 
-  it('segnala /_ipx/ anche fuori dalle immagini, per esempio nei dati della pagina', async () => {
+  it('reports /_ipx/ outside images too, for example in the page data', async () => {
     const problems = await publish(page => page.replace('</body>', '<script>["/_ipx/_/a.png"]</script></body>'))
     expect(problems).toEqual([{ page: '/news/uno', message: 'l’HTML contiene /_ipx/' }])
   })
 
-  // Netlify aggiunge i suoi script alle anteprime; un tag dentro uno script o un commento non è un’immagine.
-  it('ignora ciò che è dentro script e commenti', async () => {
+  // Netlify adds its scripts to previews; a tag inside a script or a comment is not an image.
+  it('ignores what is inside scripts and comments', async () => {
     expect(await publish(page => page.replace('</body>', '<!-- <img src="/a.png"> --><script>\'<img src="/b.png">\'</script></body>'))).toEqual([])
   })
 
-  // Un confronto tra due elenchi vuoti riesce sempre.
-  it('segnala che nelle pagine non ha trovato nessuna immagine della CDN', async () => {
+  // A comparison between two empty lists always succeeds.
+  it('reports that it found no CDN image in the pages', async () => {
     const { build, remote, verify } = fakeSite()
     for (const path of PAGES) {
       build[path] = build[path]!.replace(/<img .*?">(?=<\/body>)/, '')
@@ -357,10 +357,10 @@ describe('verifyDeploy: confronto con la build locale', () => {
 
 const BROWSER_ACCEPT = 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8'
 
-describe('verifyDeploy: immagini della CDN', () => {
+describe('verifyDeploy: CDN images', () => {
   const address = (width: number, file: string) => `${SITE}${cdn(width, file)}`
 
-  it('chiede ogni indirizzo una volta con Accept */* e una con quello di un browser', async () => {
+  it("asks for each address once with Accept */* and once with a browser's", async () => {
     const { requests, verify } = fakeSite()
     const result = await verify()
     const asked = requests.filter(request => request.address.includes('fm=webp'))
@@ -371,7 +371,7 @@ describe('verifyDeploy: immagini della CDN', () => {
     expect(result).toMatchObject({ imageAddresses: 4, problems: [] })
   })
 
-  it('segnala una risposta che non è WebP, con l’indirizzo e l’Accept', async () => {
+  it('reports a response that is not WebP, with the address and the Accept', async () => {
     const { faults, verify } = fakeSite()
     faults.cdn = ({ url, accept }) => accept === '*/*' && url.search.includes('w=400&url=%2Fimages%2Funo')
       ? { type: 'image/png', body: webp(400) }
@@ -381,7 +381,7 @@ describe('verifyDeploy: immagini della CDN', () => {
     ])
   })
 
-  it('non si fida del tipo dichiarato: legge il formato del file', async () => {
+  it('does not trust the declared type: reads the format of the file', async () => {
     const { faults, verify } = fakeSite()
     faults.cdn = ({ url }) => url.search.includes('w=400&url=%2Fimages%2Funo')
       ? { type: 'image/webp', body: jpeg(400) }
@@ -390,9 +390,9 @@ describe('verifyDeploy: immagini della CDN', () => {
   })
 
   it.each([
-    { fault: 'ingrandita oltre il file', requested: 1600, received: 1600, expected: 1300 },
-    { fault: 'non ridimensionata', requested: 400, received: 1300, expected: 400 },
-  ])('segnala un’immagine $fault', async ({ requested, received, expected }) => {
+    { fault: 'upscaled beyond the file', requested: 1600, received: 1600, expected: 1300 },
+    { fault: 'not resized', requested: 400, received: 1300, expected: 400 },
+  ])('reports an image $fault', async ({ requested, received, expected }) => {
     const { faults, verify } = fakeSite()
     faults.cdn = ({ url, accept }) => accept === '*/*' && url.search.includes(`w=${requested}&url=%2Fimages%2Funo`)
       ? { type: 'image/webp', body: webp(received) }
@@ -403,7 +403,7 @@ describe('verifyDeploy: immagini della CDN', () => {
     }])
   })
 
-  it('segnala un errore della CDN con tutte le pagine che usano l’immagine', async () => {
+  it('reports a CDN error with all the pages that use the image', async () => {
     const { faults, writePage, verify } = fakeSite()
     writePage('/news/uno', html('uno.webp').replace('</body>', `${image('prima.webp', [400])}</body>`))
     faults.cdn = ({ url, accept }) => accept === '*/*' && url.search.includes('w=400&url=%2Fimages%2Fprima')
@@ -415,7 +415,7 @@ describe('verifyDeploy: immagini della CDN', () => {
     }])
   })
 
-  it('segnala una risposta che non è un’immagine', async () => {
+  it('reports a response that is not an image', async () => {
     const { faults, verify } = fakeSite()
     faults.cdn = ({ url }) => url.search.includes('w=400&url=%2Fimages%2Funo')
       ? { type: 'image/webp', body: 'errore' }
@@ -423,21 +423,21 @@ describe('verifyDeploy: immagini della CDN', () => {
     expect((await verify()).problems[0]?.message).toContain('la risposta non è un’immagine riconosciuta')
   })
 
-  it('segnala un’immagine il cui file non è in public/', async () => {
+  it('reports an image whose file is not in public/', async () => {
     const { publicFiles, faults, verify } = fakeSite()
     delete publicFiles['/images/uno.webp']
     faults.cdn = ({ url }) => url.search.includes('uno.webp')
       ? { type: url.search.includes('fm=jpg') ? 'image/jpeg' : 'image/webp', body: url.search.includes('fm=jpg') ? jpeg(1200) : webp(400) }
       : undefined
-    // In ogni tag `src` (1600) viene prima delle voci di `srcset`.
+    // In every tag `src` (1600) comes before the `srcset` entries.
     expect((await verify()).problems).toEqual([1600, 400].map(width => ({
       page: '/news/uno',
       message: `${cdn(width, 'uno.webp')}: il file public/images/uno.webp non c’è`,
     })))
   })
 
-  // Il file è una foto salvata di lato, con l'orientamento EXIF: si vede larga 8 px.
-  it('di una foto ruotata conta la larghezza che si vede', async () => {
+  // The file is a photo saved on its side, with the EXIF orientation: it is seen 8 px wide.
+  it('counts the displayed width of a rotated photo', async () => {
     const { publicFiles, faults, verify } = fakeSite()
     publicFiles['/images/uno.webp'] = readFileSync(new URL('../content/fixtures/public/images/ruotata-larga-8.jpg', import.meta.url))
     faults.cdn = ({ url }) => url.search.includes('uno.webp') && url.search.includes('fm=webp')
@@ -448,11 +448,11 @@ describe('verifyDeploy: immagini della CDN', () => {
   })
 })
 
-describe('verifyDeploy: immagini per i social', () => {
+describe('verifyDeploy: social images', () => {
   const rewritten = (file: string) => social(file).replace(PRODUCTION, SITE)
 
-  // Sull'anteprima i meta indicano la produzione, che ha il sito di un altro commit.
-  it('le chiede al sito verificato, con lo User-Agent di Facebook e di Twitter', async () => {
+  // On a preview the metas point to production, which has the site of another commit.
+  it('requests them from the verified site, with the Facebook and Twitter User-Agents', async () => {
     const { requests, verify } = fakeSite()
     const result = await verify()
     const asked = requests.filter(request => request.address.includes('fm=jpg'))
@@ -463,7 +463,7 @@ describe('verifyDeploy: immagini per i social', () => {
     expect(result).toMatchObject({ socialImages: 2, problems: [] })
   })
 
-  it('segnala un’immagine che non è JPEG, con lo User-Agent', async () => {
+  it('reports an image that is not JPEG, with the User-Agent', async () => {
     const { faults, verify } = fakeSite()
     faults.cdn = ({ url, userAgent }) => userAgent === 'Twitterbot/1.0' && url.search.includes('fm=jpg') && url.search.includes('uno')
       ? { type: 'image/webp', body: webp(1200) }
@@ -473,7 +473,7 @@ describe('verifyDeploy: immagini per i social', () => {
     ])
   })
 
-  it('segnala un JPEG non largo 1200 px, e dice se è il file a essere più stretto', async () => {
+  it('reports a JPEG not 1200 px wide, and says whether it is the file that is narrower', async () => {
     const { publicFiles, verify } = fakeSite()
     publicFiles['/images/uno.webp'] = webp(800)
     const messages = (await verify()).problems.map(problem => problem.message)
@@ -481,7 +481,7 @@ describe('verifyDeploy: immagini per i social', () => {
       + ' (il file in public/ è largo 800 px e la CDN non ingrandisce)')
   })
 
-  it('segnala un indirizzo per i social che non è assoluto', async () => {
+  it('reports a social address that is not absolute', async () => {
     const { writePage, verify } = fakeSite()
     const relative = cdn(1200, 'uno.webp').replace('fm=webp', 'fm=jpg')
     writePage('/news/uno', html('uno.webp').replaceAll(social('uno.webp'), relative))

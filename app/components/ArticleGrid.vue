@@ -1,4 +1,4 @@
-<!-- The cards of the Articoli: one column on a phone, two on a tablet, three on a desktop. -->
+<!-- The cards of the articles: one column on a phone, two on a tablet, three on a desktop. -->
 <script setup lang="ts">
 import type { NewsCollectionItem } from '@nuxt/content'
 

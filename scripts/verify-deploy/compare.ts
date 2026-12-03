@@ -1,13 +1,13 @@
-// Il confronto tra una pagina del sito e la stessa pagina della build locale.
+// The comparison between a page of the site and the same page of the local build.
 import { type PageImage, type PageImages, SOCIAL_METAS } from './html.ts'
 
-/** Quanti indirizzi diversi si elencano, per non riempire lo schermo quando è diversa tutta la pagina. */
+/** How many differing addresses are listed, not to fill the screen when the whole page differs. */
 const MAX_LISTED = 3
 
 const line = ({ attribute, address, descriptor }: PageImage) =>
   [attribute, address, descriptor].filter(Boolean).join(' ')
 
-/** Le differenze e i meta mancanti, un messaggio per elemento. */
+/** The differences and the missing metas, one message each. */
 export function comparePages(local: PageImages, remote: PageImages): string[] {
   const problems: string[] = []
   const expected = local.images.map(line)
@@ -35,7 +35,7 @@ export function comparePages(local: PageImages, remote: PageImages): string[] {
   return problems
 }
 
-/** Gli indirizzi con /_ipx/, il ripiego di @nuxt/image che sul sito pubblicato non esiste. */
+/** The addresses with /_ipx/, the @nuxt/image fallback that does not exist on the published site. */
 export function ipxProblems(html: string, { images, metas }: PageImages): string[] {
   const addresses = [...images.map(image => image.address), ...Object.values(metas)]
   const found = [...new Set(addresses.filter(address => address?.includes('/_ipx/')))]
@@ -43,7 +43,7 @@ export function ipxProblems(html: string, { images, metas }: PageImages): string
   return html.includes('/_ipx/') ? ['l’HTML contiene /_ipx/'] : []
 }
 
-/** Gli elementi di `lines` che non hanno un corrispondente in `others`, contando i doppioni. */
+/** The items of `lines` with no counterpart in `others`, counting duplicates. */
 function without(lines: string[], others: string[]): string[] {
   const left = [...others]
   return lines.filter((item) => {

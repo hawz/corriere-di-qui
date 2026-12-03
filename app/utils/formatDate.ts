@@ -1,8 +1,8 @@
 /**
- * Una data scritta in italiano, come «31 marzo 2026»; stringa vuota se manca.
+ * A date written in Italian, like «31 marzo 2026»; an empty string if it is missing.
  *
- * Una stringa `AAAA-MM-GG` è un giorno del calendario, quindi esce uguale in ogni fuso.
- * Un `Date` è un momento, e si scrive nel fuso di chi legge.
+ * A `YYYY-MM-DD` string is a calendar day, so it comes out the same in every time zone.
+ * A `Date` is a moment, and is written in the reader's time zone.
  */
 export function formatDate(date: string | Date | null | undefined, options: { weekday?: 'long' } = {}): string {
   if (!date) return ''

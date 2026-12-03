@@ -8,18 +8,19 @@ const currentSection = computed(() => route.query[SECTION_PARAM])
 // RouterLink ignores the query, so on `/news` every Section link would be marked as the current page.
 // 'false' replaces `page` on the links of the other Sections.
 const ariaCurrent = ({ section }: MenuEntry) => (!section || currentSection.value === section ? 'page' : 'false')
-// The entry the menus highlight: a Sezione by the filter of the address, any other page by its path.
+// The entry the menus highlight: a section by the filter of the address, any other page by its path.
 const isCurrent = ({ path, section }: MenuEntry) =>
   section ? currentSection.value === section : currentPath.value === path
 const menuOpen = ref(false)
 
-// Chiude il menu al cambio di rotta
+// Closes the menu on a route change
 watch(() => route.path, () => { menuOpen.value = false })
 
-// La build non prerenderizza gli indirizzi con `?sezione=`: la pagina parte senza filtro, poi Nuxt passa all'indirizzo vero.
-// Nuxt 4.7 lo fa appena è pronta la pagina. L'intestazione, che fa `await`, può idratarsi dopo: parte già dall'indirizzo vero,
-// e in produzione Vue non corregge le classi diverse dall'HTML, quindi la voce attiva del menu resta quella della build.
-// La `key` che cambia al montaggio ridisegna il menu.
+// The build does not prerender the addresses with `?sezione=`: the page starts unfiltered, then Nuxt moves to the real
+// address. Nuxt 4.7 does it as soon as the page is ready. The header, which does `await`, may hydrate later: it starts
+// already from the real address, and in production Vue does not correct classes that differ from the HTML, so the
+// active menu entry stays the one of the build.
+// The `key` that changes on mount redraws the menu.
 const isMounted = shallowRef(false)
 onMounted(() => { isMounted.value = true })
 
@@ -70,7 +71,7 @@ const entries = computed(() => menuEntries(sections.value))
         <span>{{ page?.subtagline }}</span>
       </div>
 
-      <!-- Meta row mobile: data + hamburger -->
+      <!-- Meta row mobile: date + hamburger -->
       <div class="flex md:hidden justify-between items-center border-t border-rule mt-2 pt-2">
         <TodayDate class="text-xs text-muted font-sans" />
         <button class="text-ink p-1" :aria-expanded="menuOpen" aria-label="Apri menu" @click="menuOpen = !menuOpen">
@@ -88,7 +89,7 @@ const entries = computed(() => menuEntries(sections.value))
       </div>
     </div>
 
-    <!-- Menu mobile dropdown -->
+    <!-- Mobile menu dropdown -->
     <nav v-if="menuOpen" class="md:hidden border-b border-rule bg-white">
       <NuxtLink v-for="entry in entries" :key="entry.path" :to="entry.path"
         :aria-current-value="ariaCurrent(entry)" class="block px-4 py-3 text-xs uppercase tracking-widest font-sans

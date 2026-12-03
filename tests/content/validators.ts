@@ -6,32 +6,32 @@ import { readImageFile } from '../../scripts/image-file'
 
 type Frontmatter = Record<string, unknown>
 
-// The fields that the schema of the Articoli does not mark as optional, in its order.
+// The fields that the schema of the articles does not mark as optional, in its order.
 const REQUIRED = Object.entries(articleSchema.shape).filter(([, field]) => !field.isOptional()).map(([name]) => name)
-// La data ha un controllo tutto suo: vedi dateProblem.
+// The date has a check of its own: see dateProblem.
 const TEXT = REQUIRED.filter(field => field !== 'date')
 
-// I limiti sulle immagini originali: la Netlify Image CDN non gestisce ogni formato, e i file restano nel repo.
-// I formati ammessi: il tipo che si legge nel file e il nome per chi legge.
+// The limits on the original images: the Netlify Image CDN does not handle every format, and the files stay in the repo.
+// The accepted formats: the type read in the file and the name for the reader.
 const FORMATS = new Map([['jpg', 'JPEG'], ['png', 'PNG'], ['webp', 'WebP']])
 const MAX_WIDTH = 2000
-// 1 MB come lo conta il Finder: un milione di byte.
+// 1 MB as the Finder counts it: a million bytes.
 const MAX_BYTES = 1_000_000
 
-/** Ciò con cui un Articolo va confrontato. */
+/** What an article is checked against. */
 export interface References {
   publicDir: string
-  /** Gli slug delle Sezioni. */
+  /** The slugs of the sections. */
   sections: string[]
-  /** I nomi della Redazione. */
+  /** The names of the newsroom. */
   bylines: string[]
 }
 
-/** I problemi del frontmatter di un Articolo, uno per elemento. */
+/** The problems of the frontmatter of an article, one per item. */
 export function validateArticle(data: Frontmatter, { publicDir, sections, bylines }: References): string[] {
   const errors = REQUIRED.filter(field => !data[field]).map(field => `${field}: campo mancante`)
   errors.push(...TEXT.filter(field => data[field] && typeof data[field] !== 'string').map(field => `${field}: deve essere un testo`))
-  // I controlli sul valore valgono solo per un testo: convertire una lista in testo la farebbe passare.
+  // The checks on the value apply only to a text: converting a list to text would let it pass.
   const text = (field: string) => typeof data[field] === 'string' ? data[field] : ''
   const [image, section, byline] = [text('image'), text('sezione'), text('firma')]
   if (data.date) {
@@ -48,9 +48,9 @@ export function validateArticle(data: Frontmatter, { publicDir, sections, byline
   return errors
 }
 
-/** I problemi delle immagini inserite nel testo di un Articolo, uno per elemento. */
+/** The problems of the images placed in the text of an article, one per item. */
 export async function validateBodyImages(markdown: string, publicDir: string): Promise<string[]> {
-  // Lo stesso parser che rende gli Articoli: così si controlla ogni immagine che il lettore vedrà, in qualunque forma sia scritta.
+  // The same parser that renders the articles: so every image the reader will see is checked, however it is written.
   const { body } = await parseMarkdown(markdown)
   return imageAddresses(body).flatMap(address =>
     imageProblems(address, publicDir).map(problem => `testo, immagine ${address}: ${problem}`))
@@ -58,7 +58,7 @@ export async function validateBodyImages(markdown: string, publicDir: string): P
 
 type MarkdownNode = Awaited<ReturnType<typeof parseMarkdown>>['body']['children'][number]
 
-// I tag che sul sito mostrano un’immagine. Un <source> conta solo per la `srcset`: il suo `src` è quello di un video.
+// The tags that show an image on the site. A <source> counts only for its `srcset`: its `src` is that of a video.
 const IMAGE_TAGS = ['img', 'prose-img', 'nuxt-img', 'nuxt-picture']
 
 function imageAddresses(node: MarkdownNode | { type: 'root', children: MarkdownNode[] }): string[] {
@@ -77,13 +77,13 @@ function imageAddresses(node: MarkdownNode | { type: 'root', children: MarkdownN
 function dateProblem(date: unknown): string | null {
   if (date instanceof Date) return 'va scritta tra virgolette, come "2026-03-20"'
   const text = typeof date === 'string' ? date : JSON.stringify(date)
-  // Riscrivere la data scarta anche i giorni che non esistono, come il 30 febbraio.
+  // Writing the date back also discards days that do not exist, like February 30.
   const day = new Date(`${text}T00:00:00Z`)
   const isDay = /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(day.getTime()) && day.toISOString().startsWith(text)
   return isDay ? null : `"${text}" non è una data nel formato AAAA-MM-GG`
 }
 
-/** I problemi di un’immagine, dato il percorso come è scritto nel contenuto, uno per elemento. */
+/** The problems of an image, given the path as written in the content, one per item. */
 export function imageProblems(image: string, publicDir: string): string[] {
   if (!image.startsWith('/')) return ['deve essere un percorso che inizia con /, come /images/foto.png']
   const path = join(publicDir, image)
@@ -96,7 +96,7 @@ export function imageProblems(image: string, publicDir: string): string[] {
   return [...weight, ...formatAndWidthProblems(readFileSync(path))].map(problem => `il file public${image} ${problem}`)
 }
 
-// Formato e larghezza si leggono dal contenuto del file: il nome e l’estensione non contano.
+// Format and width are read from the content of the file: name and extension do not count.
 function formatAndWidthProblems(file: Buffer): string[] {
   const allowed = `sono ammessi ${new Intl.ListFormat('it').format(FORMATS.values())}`
   const image = readImageFile(file)

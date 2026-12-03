@@ -1,6 +1,6 @@
 # CLAUDE.md — Il Corriere di Qui
 
-Issue e documenti del progetto si scrivono in italiano.
+Issue, documenti e testi del sito si scrivono in italiano. Nel codice nomi, commenti e titoli dei test si scrivono in inglese, con i termini del dominio indicati in `GLOSSARY.md`. Restano in italiano anche i nomi dei dati (campi del front matter e dei `.yml`, slug, `?sezione=`), i messaggi di `verify:deploy` e del validatore degli Articoli, i dati finti e i valori attesi dei test.
 
 ## Regole di lavoro
 

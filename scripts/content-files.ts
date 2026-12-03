@@ -8,15 +8,15 @@ import matter from 'gray-matter'
 const CONTENT = fileURLToPath(new URL('../content', import.meta.url))
 const NEWS = join(CONTENT, 'news')
 
-/** The names of the files of the Articoli in content/news, in alphabetical order. */
+/** The names of the files of the articles in content/news, in alphabetical order. */
 export function articleFiles(): string[] {
   return readdirSync(NEWS, 'utf-8').filter(file => file.endsWith('.md')).sort()
 }
 
-/** The address of the page of an Articolo, from the name of its file. */
+/** The address of the page of an article, from the name of its file. */
 export const articleAddress = (file: string) => `/news/${file.slice(0, -'.md'.length)}`
 
-/** The frontmatter and the Markdown text of an Articolo. One at a time: a badly written one stops only who reads it. */
+/** The frontmatter and the Markdown text of an article. One at a time: a badly written one fails only the caller that reads it. */
 export function readArticle(file: string) {
   const { data, content: body } = matter(readFileSync(join(NEWS, file), 'utf-8'))
   return { data, body }

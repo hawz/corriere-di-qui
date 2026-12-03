@@ -10,25 +10,25 @@ export default defineNuxtConfig({
     '@nuxtjs/tailwindcss',
   ],
 
-  // Gli indirizzi delle immagini esistono solo su Netlify: una build servita in locale senza `netlify dev` non le mostra.
+  // The image addresses exist only on Netlify: a build served locally without `netlify dev` does not show them.
   image: {
-    // Fisso: senza, fuori da Netlify (CI e build in locale) il modulo userebbe ipx e scriverebbe altri indirizzi.
+    // Fixed: without it, outside Netlify (CI and local builds) the module would use ipx and write other addresses.
     provider: 'netlifyImageCdn',
-    // L'unico punto in cui è scritto il WebP; un altro formato lo chiede solo l'immagine per i social, in usePageSeo.
-    // Senza, la CDN darebbe il PNG originale a chi chiede `Accept: */*`.
-    // I tipi del modulo non prevedono `modifiers`, che però funziona: lo controllano i test sul sito generato.
-    // @ts-expect-error Se i tipi si aggiornano, il controllo segnala che questa riga va tolta.
+    // The only place where WebP is written; only the social image asks for another format, in usePageSeo.
+    // Without it, the CDN would give the original PNG to whoever asks with `Accept: */*`.
+    // The types of the module do not include `modifiers`, which works anyway: the tests on the generated site check it.
+    // @ts-expect-error If the types catch up, the type check reports that this line must go.
     netlifyImageCdn: { modifiers: { format: 'webp' } },
   },
 
-  // `npm run dev` non ha la CDN di Netlify: ipx ridimensiona le immagini in locale, senza cambiarne il formato.
+  // `npm run dev` does not have the Netlify CDN: ipx resizes the images locally, without changing their format.
   $development: {
     image: { provider: 'ipx' },
   },
 
   runtimeConfig: {
     public: {
-      // L'unico punto in cui è scritto l'indirizzo del sito. NUXT_PUBLIC_SITE_URL lo sostituisce.
+      // The only place where the address of the site is written. NUXT_PUBLIC_SITE_URL replaces it.
       siteUrl: 'https://corriere-di-qui.netlify.app',
     },
   },
@@ -38,7 +38,7 @@ export default defineNuxtConfig({
       // `news/<slug>.html` instead of `news/<slug>/index.html`: Netlify serves `/news/<slug>` with 200, while it answers
       // 301 to `/news/<slug>/` when the page is a folder. Sitemap, canonical and feed use the form without the slash.
       autoSubfolderIndex: false,
-      // Nessuna pagina li collega, quindi il crawler della build non li troverebbe.
+      // No page links to them, so the crawler of the build would not find them.
       routes: ['/sitemap.xml', '/robots.txt', '/rss.xml'],
     },
   },
@@ -48,7 +48,7 @@ export default defineNuxtConfig({
     // every machine and on Netlify. The option is still `experimental` in @nuxt/content.
     experimental: { sqliteConnector: 'native' },
     renderer: {
-      // I titoli restano con il loro id, ma il testo non diventa un link che prende lo stile dei link dell'Articolo.
+      // The headings keep their id, but the text does not become a link that takes the style of the article links.
       anchorLinks: false,
     },
     build: {

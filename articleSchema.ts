@@ -1,4 +1,4 @@
-// The fields of an Articolo, for content.config.ts and for tests/content/validators.ts, which reads from here which
+// The fields of an article, for content.config.ts and for tests/content/validators.ts, which reads from here which
 // ones are required. Apart from content.config.ts because that file cannot be imported outside Nuxt: defineCollection
 // needs the module to be set up.
 import { z } from '@nuxt/content'

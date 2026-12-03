@@ -1,40 +1,40 @@
-// La verifica di un sito pubblicato. File e rete arrivano da fuori: così si prova senza rete (tests/unit/).
+// The verification of a published site. Files and network come from outside: so it is tested without network (tests/unit/).
 import { withoutTrailingSlash } from '../../app/utils/path.ts'
 import { comparePages, ipxProblems } from './compare.ts'
 import { decode, type PageImages, readCanonical, readImages } from './html.ts'
 import { readImageFile } from '../image-file.ts'
 import { type ExpectedImage, responseProblem } from './images.ts'
 
-/** Indirizzi che il sito non ha: devono rispondere 404, anche tra gli Articoli. */
+/** Addresses the site does not have: they must answer 404, among the articles too. */
 const MISSING_PAGES = ['/indirizzo-inesistente', '/news/articolo-inesistente']
 
-// Le immagini delle pagine si chiedono anche con `Accept: */*`: senza `fm=webp` la CDN darebbe il PNG.
+// The images of the pages are also requested with `Accept: */*`: without `fm=webp` the CDN would give the PNG.
 const ACCEPTS = [
   { label: 'con Accept */*', accept: '*/*' },
   { label: 'con l’Accept di un browser', accept: 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8' },
 ]
-/** Gli User-Agent con cui Facebook e Twitter chiedono le immagini delle anteprime. */
+/** The User-Agents with which Facebook and Twitter ask for the preview images. */
 const SOCIAL_AGENTS = ['facebookexternalhit/1.1', 'Twitterbot/1.0']
 const SOCIAL_WIDTH = 1200
 
-/** Quante immagini si controllano insieme. */
+/** How many images are checked at once. */
 const CONCURRENCY = 6
 const TIMEOUT_MS = 30_000
 
 export interface Options {
-  /** L’indirizzo del sito da verificare, senza percorso: un’anteprima di Netlify o la produzione. */
+  /** The address of the site to verify, without a path: a Netlify preview or production. */
   siteUrl: string
   /** The paths of the pages the site must have. Those that only its sitemap lists are checked too. */
   pages: string[]
-  /** L’HTML di una pagina nella build locale, dello stesso commit del sito. */
+  /** The HTML of a page in the local build, of the same commit as the site. */
   readBuildPage: (path: string) => string | undefined
-  /** Un file di public/, dal percorso con cui il sito lo chiede, come /images/foto.webp. */
+  /** A file of public/, by the path the site asks for it with, like /images/foto.webp. */
   readPublicFile: (path: string) => Uint8Array | undefined
   fetch: typeof fetch
 }
 
 export interface Problem {
-  /** La pagina, o le pagine, in cui si presenta. */
+  /** The page, or pages, where it shows up. */
   page: string
   message: string
 }
@@ -43,9 +43,9 @@ export interface Result {
   problems: Problem[]
   /** How many pages were asked for: those of `pages` and those of the sitemap. */
   checkedPages: number
-  /** Quanti indirizzi diversi della CDN hanno le immagini delle pagine. */
+  /** How many different CDN addresses the page images have. */
   imageAddresses: number
-  /** Quante immagini diverse per i social indicano le pagine. */
+  /** How many different social images the pages point to. */
   socialImages: number
 }
 
@@ -55,7 +55,7 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
   const origin = new URL(siteUrl).origin
   const problems: Problem[] = []
 
-  /** La risposta con il suo corpo; se la richiesta fallisce, il motivo. */
+  /** The response with its body; if the request fails, the reason. */
   async function request(address: string | URL, headers: Record<string, string> = {}, redirect: RequestInit['redirect'] = 'follow'): Promise<Answer> {
     try {
       const response = await fetch(new URL(address, origin), { headers, redirect, signal: AbortSignal.timeout(TIMEOUT_MS) })
@@ -66,7 +66,7 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
     }
   }
 
-  /** Le immagini di ogni pagina letta dal sito. */
+  /** The images of each page read from the site. */
   const published = new Map<string, PageImages>()
 
   async function checkPage(page: string): Promise<string[]> {
@@ -108,7 +108,7 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
     return new Map(locs.filter(loc => URL.canParse(loc)).map(loc => [new URL(loc).pathname, loc]))
   }
 
-  /** Every Articolo of the feed must be at an address of the sitemap. */
+  /** Every article of the feed must be at an address of the sitemap. */
   async function checkFeed() {
     const path = '/rss.xml'
     const xml = await readSiteFile(path)
@@ -151,13 +151,13 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
     return result.response.status === 404 ? [] : [`risponde con stato ${result.response.status}, atteso 404`]
   }
 
-  /** Chiede un'immagine con certe intestazioni e dice che cosa non va nella risposta. */
+  /** Asks for an image with certain headers and says what is wrong in the response. */
   async function imageProblem(address: string | URL, headers: Record<string, string>, expected: ExpectedImage) {
     const result = await request(address, headers)
     return 'failure' in result ? result.failure : responseProblem(result.response, result.body, expected)
   }
 
-  /** La larghezza del file di public/ che un indirizzo della CDN chiede con `url`. */
+  /** The width of the public/ file that a CDN address asks for with `url`. */
   function originalWidth(source: string): number | undefined {
     const file = readPublicFile(source)
     return file && readImageFile(file)?.width
@@ -168,7 +168,7 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
     const source = query.get('url') ?? ''
     const available = originalWidth(source)
     if (!available) return [`${address}: il file public${source} non c’è`]
-    // La CDN non ingrandisce.
+    // The CDN does not upscale.
     const width = Math.min(Number(query.get('w') ?? available), available)
     const found: string[] = []
     for (const { label, accept } of ACCEPTS) {
@@ -181,7 +181,7 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
   async function checkSocialImage(address: string): Promise<string[]> {
     if (!/^https?:\/\//.test(address)) return [`l’immagine per i social non ha un indirizzo assoluto: ${address}`]
     const declared = new URL(address)
-    // Sull'anteprima i meta indicano la produzione: l'immagine si chiede al sito che si verifica.
+    // On a preview the metas point to production: the image is requested from the site being verified.
     const target = new URL(origin)
     target.pathname = declared.pathname
     target.search = declared.search
@@ -198,7 +198,7 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
     return found
   }
 
-  /** Controlla gli elementi alcuni per volta; i problemi restano nell'ordine degli elementi. */
+  /** Checks the items a few at a time; the problems stay in the order of the items. */
   async function checkAll<T>(items: T[], pageOf: (item: T) => string, check: (item: T) => Promise<string[]>) {
     const found = await mapInBatches(items, async item =>
       (await check(item)).map(message => ({ page: pageOf(item), message })))
@@ -206,7 +206,7 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
   }
 
   const sitemap = await readSitemap()
-  // Le pagine si leggono una per volta: così `published` e i problemi seguono il loro ordine.
+  // The pages are read one at a time: so `published` and the problems follow their order.
   const allPages = new Set([...pages, ...sitemap.keys()])
   for (const page of allPages) {
     problems.push(...(await checkPage(page)).map(message => ({ page, message })))
@@ -219,7 +219,7 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
   const socialImages = groupByAddress(read.flatMap(([page, { metas }]) =>
     Object.values(metas).flatMap(address => address ? [{ page, address }] : [])))
 
-  // Un confronto tra due elenchi vuoti riesce sempre: così si nota se la lettura delle pagine non trova più niente.
+  // A comparison between two empty lists always succeeds: this shows if reading the pages no longer finds anything.
   if (read.length && !imageAddresses.length) {
     problems.push({
       page: read.map(([page]) => page).join(', '),
@@ -235,7 +235,7 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
   return { problems, checkedPages: allPages.size, imageAddresses: imageAddresses.length, socialImages: socialImages.length }
 }
 
-/** Ogni indirizzo una volta sola, con le pagine che lo usano. */
+/** Each address only once, with the pages that use it. */
 function groupByAddress(uses: { page: string, address: string }[]): [address: string, pages: string][] {
   const pagesOf = new Map<string, Set<string>>()
   for (const { page, address } of uses) pagesOf.set(address, (pagesOf.get(address) ?? new Set()).add(page))
@@ -252,7 +252,7 @@ async function mapInBatches<T, R>(items: T[], map: (item: T) => Promise<R>): Pro
 
 const isCdnAddress = (address: string, origin: string) => new URL(address, origin).pathname === '/.netlify/images'
 
-// `fetch` dice solo "fetch failed": il motivo vero è nella causa.
+// `fetch` only says "fetch failed": the real reason is in the cause.
 function reason(error: unknown): string {
   if (!(error instanceof Error)) return String(error)
   return error.cause instanceof Error ? `${error.message} (${error.cause.message})` : error.message

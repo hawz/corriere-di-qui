@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { arrangeHome } from '../../app/utils/home'
 
-// Gli Articoli arrivano dal più recente: qui bastano le loro iniziali.
+// The articles arrive newest first: their initials are enough here.
 describe('arrangeHome', () => {
-  it('quando ce ne sono abbastanza non ripete nessun Articolo', () => {
+  it('repeats no article when there are enough of them', () => {
     expect(arrangeHome(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']))
       .toEqual({ lead: 'a', sidebar: ['b', 'c', 'd'], grid: ['e', 'f', 'g'] })
   })
 
-  it('tiene piena la griglia, prima con gli Articoli non ancora mostrati', () => {
+  it('keeps the grid full, first with the articles not shown yet', () => {
     expect(arrangeHome(['a', 'b', 'c', 'd', 'e', 'f']))
       .toEqual({ lead: 'a', sidebar: ['b', 'c', 'd'], grid: ['e', 'f', 'b'] })
   })
 
-  it('funziona anche senza Articoli', () => {
+  it('works without articles too', () => {
     expect(arrangeHome([])).toEqual({ lead: null, sidebar: [], grid: [] })
   })
 })

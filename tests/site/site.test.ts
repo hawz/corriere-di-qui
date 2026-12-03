@@ -36,7 +36,7 @@ const pageFile = generatedPageFile
 const HEADER_OR_FOOTER = /<(header|footer)\b.*?<\/\1>/gs
 const blockOf = (path: string, tag: 'header' | 'footer') =>
   [...read(pageFile(path)).matchAll(HEADER_OR_FOOTER)].find(([, name]) => name === tag)?.[0] ?? ''
-// Menu e footer ripetono i nomi delle Sezioni: `bodyOf` li toglie e lascia il corpo della pagina.
+// Menu and footer repeat the section names: `bodyOf` removes them and leaves the body of the page.
 const bodyOf = (path: string) => read(pageFile(path)).replace(HEADER_OR_FOOTER, '')
 
 const imagesOf = (path: string) => read(pageFile(path)).match(/<img\b[^>]*>/g) ?? []
@@ -46,28 +46,28 @@ const candidatesOf = (tag: string) => attributeOf(tag, 'srcset').split(', ').map
   const [address = '', descriptor] = candidate.split(' ')
   return { address, descriptor }
 })
-// Tutti gli indirizzi tra cui il browser può scegliere: `src` e ogni voce di `srcset`.
+// All the addresses the browser can choose from: `src` and every `srcset` entry.
 const addressesOf = (tag: string) =>
   [attributeOf(tag, 'src'), ...candidatesOf(tag).map(candidate => candidate.address)].filter(Boolean)
-// Un indirizzo della Netlify Image CDN dice quale file serve, in che formato (`fm`) e a che larghezza (`w`).
+// A Netlify Image CDN address says which file it serves, in which format (`fm`) and at which width (`w`).
 const cdnRequest = (address: string) => {
   const [endpoint, query] = address.split('?')
   return { endpoint, ...Object.fromEntries(new URLSearchParams(query)) } as Record<string, string | undefined>
 }
-// I file originali che le immagini di una pagina chiedono alla CDN.
+// The original files that the images of a page request from the CDN.
 const originalsOf = (path: string) => [...new Set(imagesOf(path).map(tag => cdnRequest(attributeOf(tag, 'src')).url))]
 
-// Un valore di un file XML com'è scritto nel testo: i cinque caratteri speciali tornano quelli veri.
+// A value of an XML file as written in the text: the five special characters become the real ones again.
 const unescapeXml = (text: string) =>
   text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, '\'').replace(/&amp;/g, '&')
 const tagOf = (xml: string, tag: string) => unescapeXml(xml.match(new RegExp(`<${tag}(?: [^>]*)?>(.*?)</${tag}>`, 's'))?.[1] ?? '')
-// Il numero di Articoli del feed è una regola del feed: qui è scritto per conto proprio.
+// The number of articles in the feed is a rule of the feed: here it is written independently.
 const ARTICLES_IN_FEED = 20
 
 const expectedSections = SECTIONS.filter(section => articles.some(article => article.sezione === section.label))
 
-describe('sito generato', () => {
-  // L'indirizzo del sito si ricava da robots.txt: il test controlla che il resto usi lo stesso, senza ripeterlo.
+describe('generated site', () => {
+  // The site address comes from robots.txt: the test checks that the rest uses the same one, without repeating it.
   let siteUrl: string
   let entries: { loc: string, lastmod?: string }[]
 
@@ -80,33 +80,34 @@ describe('sito generato', () => {
     }))
   })
 
-  it('robots.txt punta alla sitemap con un indirizzo assoluto', () => {
+  it('robots.txt points to the sitemap with an absolute address', () => {
     expect(siteUrl).not.toBe('')
   })
 
-  it('la sitemap elenca le pagine statiche e ogni Articolo, e nient’altro', () => {
+  it('the sitemap lists the static pages and every article, and nothing else', () => {
     const expected = ALL_PAGES.map(path => `${siteUrl}${path}`)
     expect(entries.map(e => e.loc).sort()).toEqual(expected.sort())
   })
 
-  it('ogni indirizzo della sitemap ha una pagina generata', () => {
+  it('every address of the sitemap has a generated page', () => {
     expect(entries).not.toEqual([])
     const missing = entries.map(e => e.loc.replace(siteUrl, '')).filter(path => !existsSync(join(OUTPUT, pageFile(path))))
     expect(missing).toEqual([])
   })
 
-  it('la data di ogni Articolo è il suo lastmod', () => {
+  it('the date of every article is its lastmod', () => {
     const lastmod = Object.fromEntries(entries.map(e => [e.loc, e.lastmod]))
     expect(articles).not.toEqual([])
     for (const { path, date } of articles) expect(lastmod[`${siteUrl}${path}`], path).toBe(date)
   })
 
-  it.each(articles)('$path ha la sua pagina, con l’indirizzo canonico del sito', ({ path }) => {
+  it.each(articles)('$path has its page, with the canonical address of the site', ({ path }) => {
     expect(read(pageFile(path))).toContain(`<link rel="canonical" href="${siteUrl}${path}">`)
   })
 
-  // Netlify serve la pagina `x.html` con 200 su `/x`, e reindirizza `/x/` a `/x`: la sitemap e il canonico usano la forma senza `/` (#19).
-  it('il canonico di ogni pagina è il suo indirizzo in sitemap (la home, senza la `/` finale)', () => {
+  // Netlify serves the page `x.html` with 200 on `/x`, and redirects `/x/` to `/x`: sitemap and canonical use the form
+  // without `/` (#19).
+  it('the canonical of every page is its address in the sitemap (the home, without the final `/`)', () => {
     const canonicals = ALL_PAGES.map(path => ({
       path,
       canonical: read(pageFile(path)).match(/<link rel="canonical" href="([^"]*)">/)?.[1],
@@ -118,30 +119,30 @@ describe('sito generato', () => {
     }
   })
 
-  it('nessuna pagina è una cartella con index.html: Netlify la reindirizzerebbe alla `/` finale', () => {
+  it('no page is a folder with index.html: Netlify would redirect it to the final `/`', () => {
     const folders = ALL_PAGES.filter(path => path !== '/' && existsSync(join(OUTPUT, path, 'index.html')))
     expect(folders).toEqual([])
   })
 
-  it.each(articles)('$path indica la Firma nei metadati', ({ path, firma }) => {
+  it.each(articles)('$path names the byline in its metadata', ({ path, firma }) => {
     expect(read(pageFile(path))).toContain(`<meta property="article:author" content="${firma}">`)
   })
 
-  it.each(articles)('$path mostra il nome della sua Sezione', ({ path, sezione }) => {
+  it.each(articles)('$path shows the name of its section', ({ path, sezione }) => {
     expect(sezione, 'Sezione non in elenco').toBeDefined()
     expect(bodyOf(path)).toMatch(new RegExp(`>\\s*${sezione}\\s*<`))
   })
 
-  // The expected text is written here on its own, without `formatDate`. The Firma followed by the date is only in the
-  // byline: the date alone also appears in the row above the title.
-  it.each(articles)('$path shows the Firma and the date in its byline', ({ path, firma, date }) => {
+  // The expected text is written here on its own, without `formatDate`. The byline followed by the date is only in the
+  // row under the description: the date alone also appears in the row above the title.
+  it.each(articles)('$path shows the byline and the date together', ({ path, firma, date }) => {
     const text = bodyOf(path).replace(/<!--.*?-->/gs, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
     const [year, month, day] = date.split('-').map(Number)
     expect(text).toContain(`${firma} ${day} ${MONTHS[month! - 1]} ${year}`)
   })
 
-  // Un link attorno al testo prenderebbe l'aspetto dei link dell'Articolo: rosso e sottolineato.
-  it('i sottotitoli degli Articoli hanno il loro id e non sono link a se stessi', () => {
+  // A link around the text would take the look of the links of the article: red and underlined.
+  it('the article subheadings have their id and are not links to themselves', () => {
     const headings = articles.flatMap(({ path }) =>
       [...bodyOf(path).matchAll(/<h[2-6]\b[^>]*>.*?<\/h[2-6]>/gs)].map(([html]) => ({ path, html })))
     expect(headings).not.toEqual([])
@@ -151,65 +152,65 @@ describe('sito generato', () => {
     }
   })
 
-  it('la testata di /news mostra titolo e sottotitolo di news.yml', () => {
+  it('the heading of /news shows the title and subtitle of news.yml', () => {
     const html = read(pageFile('/news'))
     expect(html).toMatch(new RegExp(`<h2\\b[^>]*>\\s*${newsPage.title}\\s*</h2>`))
     expect(html).toMatch(new RegExp(`<p\\b[^>]*>\\s*${newsPage.hero.subheading}\\s*</p>`))
   })
 
-  it('la description di /news è il sottotitolo di news.yml', () => {
+  it('the description of /news is the subtitle of news.yml', () => {
     expect(read(pageFile('/news'))).toContain(`<meta name="description" content="${newsPage.hero.subheading}">`)
   })
 
-  // Il menu da telefono compare solo al tocco, quindi nelle pagine generate non c'è.
-  it.each(STATIC_PAGES)('menu e footer di %s propongono solo le Sezioni con almeno un Articolo', (path) => {
+  // The phone menu appears only on tap, so it is not in the generated pages.
+  it.each(STATIC_PAGES)('menu and footer of %s offer only the sections with at least one article', (path) => {
     for (const tag of ['header', 'footer'] as const) {
       const links = [...blockOf(path, tag).matchAll(/href="\/news\?sezione=([^"]+)"/g)].map(([, slug]) => slug)
       expect(links, tag).toEqual(expectedSections.map(section => section.slug))
     }
   })
 
-  // La data di oggi la scrive il browser dopo il montaggio: nell'HTML ci sarebbe il giorno della build.
-  it.each(ALL_PAGES)('la testata di %s non contiene una data', (path) => {
+  // The browser writes today's date after mount: in the HTML it would be the day of the build.
+  it.each(ALL_PAGES)('the header of %s contains no date', (path) => {
     expect(blockOf(path, 'header')).not.toMatch(/\d{1,2} (gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre) \d{4}/)
   })
 
-  it('il filtro di /news propone solo le Sezioni con almeno un Articolo', () => {
+  it('the filter of /news offers only the sections with at least one article', () => {
     const buttons = [...bodyOf('/news').matchAll(/<button\b[^>]*>(.*?)<\/button>/gs)]
       .map(([, text]) => text?.replace(/<!--.*?-->/g, '').trim())
     expect(buttons).toEqual(['Tutti', ...expectedSections.map(section => section.label)])
   })
 
-  // La home ha posto per 7 Articoli diversi: apertura, tre nella colonna e tre nella griglia.
-  it('la home porta a tutti gli Articoli più recenti', () => {
+  // The home has room for 7 different articles: the lead, three in the column and three in the grid.
+  it('the home leads to all the newest articles', () => {
     const newest = [...articles].sort((a, b) => b.date.localeCompare(a.date))
-    // Se l'ottavo ha la stessa data di quelli prima, quali entrano non è stabilito: si controllano solo i certi.
+    // If the eighth has the same date as those before, which ones get in is not set: only the certain ones are checked.
     const mustAppear = newest.filter(article => article.date > (newest[7]?.date ?? ''))
     expect(mustAppear).not.toEqual([])
     expect(mustAppear.map(a => a.path).filter(path => !bodyOf('/').includes(`href="${path}"`))).toEqual([])
   })
 
-  // La 404 statica è un guscio vuoto: il footer lo disegna il browser, e va controllato lì.
-  it.each(ALL_PAGES)('il footer di %s avverte che è tutto inventato', (path) => {
+  // The static 404 is an empty shell: the browser draws the footer, and it must be checked there.
+  it.each(ALL_PAGES)('the footer of %s warns that everything is made up', (path) => {
     expect(blockOf(path, 'footer')).toContain('Giornale satirico: fatti, nomi e firme sono inventati')
   })
 
-  it.each(ALL_PAGES)('%s non cita registrazioni in tribunale', (path) => {
+  it.each(ALL_PAGES)('%s cites no court registration', (path) => {
     expect(read(pageFile(path))).not.toContain('Reg. Trib.')
   })
 
-  it('in /about la Redazione ha un "Direttore", non un "Direttore responsabile"', () => {
+  it('on /about the newsroom has a "Direttore", not a "Direttore responsabile"', () => {
     expect(bodyOf('/about')).toMatch(/>\s*Direttore\b/)
     expect(read(pageFile('/about'))).not.toContain('Direttore responsabile')
   })
 
-  // Il dominio del giornale non riceve posta: la pagina non deve invitare a scrivere.
-  it('/about non ha il blocco "Scrivici" né un indirizzo email', () => {
+  // The domain of the newspaper receives no mail: the page must not invite anyone to write.
+  it('/about has no "Scrivici" block and no email address', () => {
     expect(read(pageFile('/about'))).not.toMatch(/Scrivici|mailto:|redazione@/)
     expect(bodyOf('/about')).not.toMatch(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i)
   })
 
-  it('le immagini di tutte le pagine passano dalla Netlify Image CDN in WebP', () => {
+  it('the images of all pages go through the Netlify Image CDN in WebP', () => {
     const addresses = ALL_PAGES.flatMap(path =>
       imagesOf(path).flatMap(addressesOf).map(address => ({ path, address })))
     expect(addresses).not.toEqual([])
@@ -218,22 +219,22 @@ describe('sito generato', () => {
     }
   })
 
-  it.each(articles)('$path mostra l’immagine del suo Articolo', ({ path, image }) => {
+  it.each(articles)('$path shows the image of its article', ({ path, image }) => {
     if (image) expect(originalsOf(path)).toContain(image)
   })
 
-  it('/about mostra l’immagine di about.yml, /news quelle di tutti gli Articoli', () => {
+  it('/about shows the image of about.yml, /news those of all the articles', () => {
     expect(originalsOf('/about')).toEqual([aboutPage.hero.image])
     expect(originalsOf('/news').sort()).toEqual(articles.flatMap(a => a.image ?? []).sort())
   })
 
-  it('la home mostra le immagini degli Articoli', () => {
+  it('the home shows the images of the articles', () => {
     expect(originalsOf('/')).not.toEqual([])
     for (const original of originalsOf('/')) expect(articles.map(a => a.image)).toContain(original)
   })
 
-  // Con `sizes` il browser sceglie tra più larghezze. Una forma come `100vw md:304px` ne genera anche di 1 e 2 px.
-  it('ogni immagine ha un sizes e offre solo larghezze vere', () => {
+  // With `sizes` the browser chooses among several widths. A form like `100vw md:304px` also generates 1 and 2 px ones.
+  it('every image has a sizes and offers only real widths', () => {
     const images = ALL_PAGES.flatMap(path => imagesOf(path).map(tag => ({ path, tag })))
     expect(images).not.toEqual([])
     for (const { path, tag } of images) {
@@ -247,15 +248,15 @@ describe('sito generato', () => {
   })
 
   const socialImages = [
-    // Le pagine senza un'immagine propria usano quella predefinita.
+    // The pages without an image of their own use the default one.
     { path: '/', image: DEFAULT_SOCIAL_IMAGE },
     { path: '/news', image: DEFAULT_SOCIAL_IMAGE },
     { path: '/about', image: aboutPage.hero.image },
     ...articles.map(({ path, image }) => ({ path, image: image ?? DEFAULT_SOCIAL_IMAGE })),
   ]
 
-  // I social non garantiscono il WebP: per loro la CDN genera un JPEG.
-  it.each(socialImages)('$path offre ai social un JPEG largo 1200 px, con un indirizzo assoluto', ({ path, image }) => {
+  // Social networks do not guarantee WebP: for them the CDN generates a JPEG.
+  it.each(socialImages)('$path offers social networks a JPEG 1200 px wide, with an absolute address', ({ path, image }) => {
     const html = read(pageFile(path))
     for (const meta of ['property="og:image"', 'name="twitter:image"']) {
       const address = attributeOf(html.match(new RegExp(`<meta ${meta}[^>]*>`))?.[0] ?? '', 'content')
@@ -265,8 +266,8 @@ describe('sito generato', () => {
     }
   })
 
-  // ipx è il ripiego di @nuxt/image fuori da Netlify: sul sito pubblicato quegli indirizzi non esistono.
-  it('nel sito generato non restano indirizzi _ipx', () => {
+  // ipx is the @nuxt/image fallback outside Netlify: on the published site those addresses do not exist.
+  it('no _ipx address is left in the generated site', () => {
     const files = readdirSync(OUTPUT, { recursive: true, encoding: 'utf-8' })
     expect(files.filter(file => file.includes('_ipx'))).toEqual([])
     const pages = files.filter(file => /\.(html|json)$/.test(file))
@@ -274,10 +275,10 @@ describe('sito generato', () => {
     expect(pages.filter(file => read(file).includes('/_ipx/'))).toEqual([])
   })
 
-  it('esiste la pagina 404', () => {
+  it('the 404 page exists', () => {
     expect(existsSync(join(OUTPUT, '404.html'))).toBe(true)
   })
-  describe('feed RSS', () => {
+  describe('RSS feed', () => {
     const FEED = '/rss.xml'
     let feed: string
     let items: string[]
@@ -287,11 +288,11 @@ describe('sito generato', () => {
       items = [...feed.matchAll(/<item>(.*?)<\/item>/gs)].map(([, block]) => block ?? '')
     })
 
-    // L'ordine è quello del più recente per primo; a parità di data, per indirizzo.
+    // The order is newest first; on the same date, by address.
     const expectedArticles = () =>
       [...articles].sort((a, b) => b.date.localeCompare(a.date) || a.path.localeCompare(b.path)).slice(0, ARTICLES_IN_FEED)
 
-    it('ha il titolo del giornale e, come descrizione, il motto con l’avvertenza di satira', () => {
+    it('has the title of the newspaper and, as description, the motto with the satire warning', () => {
       const channel = feed.replace(/<item>.*<\/item>/s, '')
       expect(tagOf(channel, 'title')).toBe('Il Corriere di Qui')
       expect(tagOf(channel, 'link')).toBe(siteUrl)
@@ -300,16 +301,16 @@ describe('sito generato', () => {
       expect(tagOf(channel, 'language')).toBe('it')
     })
 
-    it('si indica da sé con il proprio indirizzo', () => {
+    it('points to itself with its own address', () => {
       expect(feed).toContain(`<atom:link href="${siteUrl}${FEED}" rel="self" type="application/rss+xml"/>`)
     })
 
-    it('ha una voce per ognuno degli ultimi Articoli, dal più recente', () => {
+    it('has an item for each of the latest articles, newest first', () => {
       expect(items).toHaveLength(expectedArticles().length)
       expect(items.map(item => tagOf(item, 'guid'))).toEqual(expectedArticles().map(article => article.path.slice(1)))
     })
 
-    it('ogni voce ha titolo, descrizione, data, Firma e Sezione dell’Articolo', () => {
+    it('every item has the title, description, date, byline and section of the article', () => {
       for (const [index, article] of expectedArticles().entries()) {
         const item = items[index] ?? ''
         expect(tagOf(item, 'title'), article.path).toBe(article.title)
@@ -320,22 +321,22 @@ describe('sito generato', () => {
       }
     })
 
-    it('la data dell’Articolo più recente è lastBuildDate', () => {
+    it('the date of the newest article is lastBuildDate', () => {
       expect(tagOf(feed, 'lastBuildDate')).toBe(new Date(`${expectedArticles()[0]?.date}T00:00:00Z`).toUTCString())
     })
 
-    // Il feed e la sitemap devono indicare lo stesso indirizzo: se uno cambia forma (#19), l'altro lo segue.
-    it('ogni indirizzo del feed è nella sitemap', () => {
+    // Feed and sitemap must give the same address: if one changes form (#19), the other follows.
+    it('every address of the feed is in the sitemap', () => {
       const links = items.map(item => tagOf(item, 'link'))
       expect(links).not.toEqual([])
       expect(links.filter(link => !entries.some(entry => entry.loc === link))).toEqual([])
     })
 
-    it.each(ALL_PAGES)('%s indica il feed nel head', (path) => {
+    it.each(ALL_PAGES)('%s names the feed in the head', (path) => {
       expect(read(pageFile(path))).toContain(`<link rel="alternate" type="application/rss+xml" title="Il Corriere di Qui" href="${siteUrl}${FEED}">`)
     })
 
-    it.each(ALL_PAGES)('il footer di %s ha il link al feed', (path) => {
+    it.each(ALL_PAGES)('the footer of %s has the link to the feed', (path) => {
       expect(blockOf(path, 'footer')).toMatch(/<a\b[^>]*\shref="\/rss\.xml"[^>]*>\s*Feed RSS\s*<\/a>/)
     })
   })

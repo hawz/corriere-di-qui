@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { articlePath, articleStem, sortNewestFirst } from '../../app/utils/articles'
 
-describe('the address of an Articolo', () => {
+describe('the address of an article', () => {
   it('is its stem from the site root', () => {
     expect(articlePath('news/un-titolo')).toBe('/news/un-titolo')
   })
