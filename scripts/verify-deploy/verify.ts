@@ -1,6 +1,6 @@
 // La verifica di un sito pubblicato. File e rete arrivano da fuori: così si prova senza rete (tests/unit/).
 import { comparePages, ipxProblems } from './compare.ts'
-import { type PageImages, readImages } from './html.ts'
+import { decode, type PageImages, readCanonical, readImages } from './html.ts'
 import { type ExpectedImage, readImageFile, responseProblem } from './images.ts'
 
 /** Indirizzi che il sito non ha: devono rispondere 404, anche tra gli Articoli. */
@@ -52,9 +52,9 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
   const problems: Problem[] = []
 
   /** La risposta con il suo corpo; se la richiesta fallisce, il motivo. */
-  async function request(address: string | URL, headers: Record<string, string> = {}): Promise<Answer> {
+  async function request(address: string | URL, headers: Record<string, string> = {}, redirect: RequestInit['redirect'] = 'follow'): Promise<Answer> {
     try {
-      const response = await fetch(new URL(address, origin), { headers, signal: AbortSignal.timeout(TIMEOUT_MS) })
+      const response = await fetch(new URL(address, origin), { headers, redirect, signal: AbortSignal.timeout(TIMEOUT_MS) })
       return { response, body: new Uint8Array(await response.arrayBuffer()) }
     }
     catch (error) {
@@ -62,22 +62,73 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
     }
   }
 
+  let sitemap = new Map<string, string>()
+
   /** Le immagini di ogni pagina letta dal sito. */
   const published = new Map<string, PageImages>()
 
   async function checkPage(page: string): Promise<string[]> {
     const local = readBuildPage(page)
     const found = local === undefined ? ['manca nella build locale: esegui di nuovo npm run generate'] : []
-    const result = await request(page)
+    // A page must answer at its own address: the sitemap and the canonical must not point at a redirect.
+    const result = await request(page, {}, 'manual')
     if ('failure' in result) return [...found, result.failure]
     const { response, body } = result
-    // Netlify reindirizza /news a /news/: va bene. Un altro sito no: si verificherebbe quello.
-    if (new URL(response.url).origin !== origin) return [...found, `porta su un altro sito: ${response.url}`]
-    if (response.status !== 200) return [...found, `risponde con stato ${response.status}, atteso 200`]
+    if (response.status !== 200) {
+      const location = response.headers.get('location')
+      return [...found, location
+        ? `risponde con stato ${response.status} verso ${location}, atteso 200 senza reindirizzamenti`
+        : `risponde con stato ${response.status}, atteso 200`]
+    }
     const html = new TextDecoder().decode(body)
     const images = readImages(html)
     published.set(page, images)
-    return [...found, ...ipxProblems(html, images), ...(local === undefined ? [] : comparePages(readImages(local), images))]
+    return [...found, ...canonicalProblems(page, html), ...ipxProblems(html, images), ...(local === undefined ? [] : comparePages(readImages(local), images))]
+  }
+
+  /** The addresses of the published sitemap, by path. They name the production site, also on a preview. */
+  async function readSitemap(): Promise<Map<string, string>> {
+    const locs = await readList('/sitemap.xml', /<loc>(.*?)<\/loc>/gs, 'non contiene nessun indirizzo')
+    return new Map(locs.map(loc => [new URL(loc).pathname, loc]))
+  }
+
+  /** Every Articolo of the feed must be at an address of the sitemap. The `<link>` of the channel is the home. */
+  async function checkFeed() {
+    const links = await readList('/rss.xml', /<item>.*?<link>(.*?)<\/link>/gs, 'non contiene nessun Articolo')
+    const listed = new Set(sitemap.values())
+    // An unusable sitemap is already a problem: without it every address would be reported.
+    if (!listed.size) return
+    problems.push(...links.filter(link => !listed.has(link))
+      .map(link => ({ page: '/rss.xml', message: `l’indirizzo ${link} non è in sitemap` })))
+  }
+
+  /** The addresses listed in a file of the site. A file that cannot be used, or lists none, is a problem. */
+  async function readList(path: string, entry: RegExp, empty: string): Promise<string[]> {
+    const result = await request(path, {}, 'manual')
+    if ('failure' in result) {
+      problems.push({ page: path, message: result.failure })
+      return []
+    }
+    const { status } = result.response
+    const found = status === 200
+      ? [...new TextDecoder().decode(result.body).matchAll(entry)].map(([, address = '']) => decode(address.trim()))
+      : []
+    if (status !== 200) problems.push({ page: path, message: `risponde con stato ${status}, atteso 200` })
+    else if (!found.length) problems.push({ page: path, message: empty })
+    return found
+  }
+
+  /** The canonical of a page must be its address in the sitemap. */
+  function canonicalProblems(page: string, html: string): string[] {
+    // An unusable sitemap is already a problem: without it there is nothing to compare with.
+    if (!sitemap.size) return []
+    const listed = sitemap.get(page)
+    if (!listed) return ['non è in sitemap']
+    const canonical = readCanonical(html)
+    if (!canonical) return ['manca il canonico']
+    // `https://site` and `https://site/` are the same address: only the home may differ by the slash.
+    if (canonical === listed || (page === '/' && `${canonical}/` === listed)) return []
+    return [`il canonico ${canonical} non coincide con l’indirizzo in sitemap ${listed}`]
   }
 
   async function checkMissingPage(page: string): Promise<string[]> {
@@ -140,8 +191,9 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
     problems.push(...found.flat())
   }
 
+  sitemap = await readSitemap()
   // Le pagine si leggono una per volta: così `published` e i problemi seguono il loro ordine.
-  for (const page of pages) {
+  for (const page of new Set([...pages, ...sitemap.keys()])) {
     problems.push(...(await checkPage(page)).map(message => ({ page, message })))
   }
 
@@ -160,6 +212,7 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
     })
   }
 
+  await checkFeed()
   await checkAll(MISSING_PAGES, page => page, checkMissingPage)
   await checkAll(imageAddresses, ([, pagesOfImage]) => pagesOfImage, ([address]) => checkPageImage(address))
   await checkAll(socialImages, ([, pagesOfImage]) => pagesOfImage, ([address]) => checkSocialImage(address))
