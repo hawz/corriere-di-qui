@@ -18,7 +18,14 @@ const image = (file: string, widths: number[]) => {
   // Il `>` in `alt` e l'apostrofo in `onerror` sono lì per mettere alla prova la lettura dei tag.
   return `<img sizes="100vw" srcset="${escape(srcset)}" onerror="this.setAttribute(&#39;data-error&#39;, 1)" alt="Prima > dopo" src="${escape(cdn(widths.at(-1)!, file))}">`
 }
+// Each page uses its own picture, so the picture also says which address the page declares as canonical.
+const canonicalOf = (file: string) => file === 'prima.webp' ? PRODUCTION : `${PRODUCTION}/news/uno`
+const sitemap = (...locs: string[]) =>
+  `<?xml version="1.0"?><urlset>${locs.map(loc => `<url><loc>${loc}</loc></url>`).join('')}</urlset>`
+const feed = (...links: string[]) => `<?xml version="1.0"?><rss><channel><link>${PRODUCTION}</link>${
+  links.map(link => `<item><link>${link}</link></item>`).join('')}</channel></rss>`
 const html = (file: string) => `<!DOCTYPE html><html><head>
+<link rel="canonical" href="${canonicalOf(file)}">
 <meta property="og:image" content="${social(file)}">
 <meta name="twitter:image" content="${social(file)}">
 </head><body>${image(file, [400, 1600])}</body></html>`
@@ -35,8 +42,8 @@ interface Reply {
   status?: number
   type?: string
   body?: string | Uint8Array<ArrayBuffer>
-  /** Dove si arriva dopo i reindirizzamenti. */
-  url?: string
+  /** Where a redirect points. */
+  location?: string
 }
 
 interface SentRequest {
@@ -50,6 +57,8 @@ function fakeSite() {
   const build: Record<string, string> = { '/': html('prima.webp'), '/news/uno': html('uno.webp') }
   const remote: Record<string, Reply> = Object.fromEntries(
     Object.entries(build).map(([path, body]) => [path, { body }]))
+  remote['/sitemap.xml'] = { type: 'application/xml', body: sitemap(`${PRODUCTION}/`, `${PRODUCTION}/news/uno`) }
+  remote['/rss.xml'] = { type: 'application/rss+xml', body: feed(`${PRODUCTION}/news/uno`) }
   // Le pagine chiedono anche 1600 px, più di quanto sono larghi i file.
   const publicFiles: Record<string, Uint8Array> = { '/images/prima.webp': webp(1400), '/images/uno.webp': webp(1300) }
   const requests: SentRequest[] = []
@@ -74,9 +83,10 @@ function fakeSite() {
     const reply = target.pathname === '/.netlify/images'
       ? faults.cdn?.({ ...request, url: target }) ?? transform(target)
       : remote[target.pathname] ?? { status: 404 }
-    const { status = 200, type = 'text/html; charset=UTF-8', body = '', url = target.href } = reply
-    // Una Response creata a mano non ha un indirizzo: `fetch` metterebbe quello di arrivo.
-    return Object.defineProperty(new Response(body, { status, headers: { 'content-type': type } }), 'url', { value: url })
+    const { status = 200, type = 'text/html; charset=UTF-8', body = '', location } = reply
+    // `fetch` would follow a redirect: the fake only answers as it would with `redirect: 'manual'`.
+    if (location && init?.redirect !== 'manual') throw new Error(`redirect followed: ${target.href}`)
+    return new Response(body, { status, headers: { 'content-type': type, ...(location && { location }) } })
   }
 
   const verify = () => verifyDeploy({
@@ -144,20 +154,113 @@ describe('verifyDeploy: pagine', () => {
   })
 })
 
-describe('verifyDeploy: pagine che reindirizzano', () => {
-  // Netlify reindirizza /news a /news/: va bene finché resta sullo stesso sito.
-  it('accetta una pagina che reindirizza allo stesso sito', async () => {
+describe('verifyDeploy: redirects', () => {
+  it('reports a sitemap address that answers with a redirect', async () => {
     const { remote, verify } = fakeSite()
-    remote['/news/uno']!.url = `${SITE}/news/uno/`
+    remote['/news/uno'] = { status: 301, location: `${SITE}/news/uno/` }
+    expect((await verify()).problems).toEqual([{
+      page: '/news/uno',
+      message: `risponde con stato 301 verso ${SITE}/news/uno/, atteso 200 senza reindirizzamenti`,
+    }])
+  })
+})
+
+describe('verifyDeploy: sitemap', () => {
+  it('asks the verified site for an address that only the sitemap has, and reports its error', async () => {
+    const { build, remote, requests, verify } = fakeSite()
+    remote['/sitemap.xml']!.body = sitemap(`${PRODUCTION}/`, `${PRODUCTION}/news/uno`, `${PRODUCTION}/news/due`)
+    build['/news/due'] = html('uno.webp')
+    expect((await verify()).problems).toContainEqual({ page: '/news/due', message: 'risponde con stato 404, atteso 200' })
+    expect(requests.map(request => request.address)).toContain(`${SITE}/news/due`)
+  })
+
+  it('counts the pages it checked, including those that only the sitemap has', async () => {
+    const { remote, verify } = fakeSite()
+    remote['/sitemap.xml']!.body = sitemap(`${PRODUCTION}/`, `${PRODUCTION}/news/uno`, `${PRODUCTION}/news/due`)
+    expect((await verify()).checkedPages).toBe(3)
+  })
+
+  it('reports an address of the sitemap that is not absolute, and checks the others', async () => {
+    const { remote, verify } = fakeSite()
+    remote['/sitemap.xml']!.body = sitemap(`${PRODUCTION}/`, `${PRODUCTION}/news/uno`, '/about')
+    expect((await verify()).problems).toEqual([{ page: '/sitemap.xml', message: 'indirizzo non valido: /about' }])
+  })
+
+  it.each([
+    { reply: { status: 404 }, message: 'risponde con stato 404, atteso 200' },
+    { reply: { body: sitemap() }, message: 'non contiene nessun indirizzo' },
+  ])('reports a sitemap that cannot be used: $message', async ({ reply, message }) => {
+    const { remote, verify } = fakeSite()
+    remote['/sitemap.xml'] = reply
+    expect((await verify()).problems).toEqual([{ page: '/sitemap.xml', message }])
+  })
+})
+
+describe('verifyDeploy: canonical', () => {
+  const canonical = `<link rel="canonical" href="${PRODUCTION}/news/uno">`
+
+  it.each([
+    { scenario: 'with a trailing slash', href: `${PRODUCTION}/news/uno/` },
+    { scenario: 'of another page', href: `${PRODUCTION}/news/due` },
+  ])('reports a canonical $scenario', async ({ href }) => {
+    const { writePage, verify } = fakeSite()
+    writePage('/news/uno', html('uno.webp').replace(canonical, `<link rel="canonical" href="${href}">`))
+    expect((await verify()).problems).toEqual([{
+      page: '/news/uno',
+      message: `il canonico ${href} non coincide con l’indirizzo in sitemap ${PRODUCTION}/news/uno`,
+    }])
+  })
+
+  it('reports a page without a canonical', async () => {
+    const { writePage, verify } = fakeSite()
+    writePage('/news/uno', html('uno.webp').replace(canonical, ''))
+    expect((await verify()).problems).toEqual([{ page: '/news/uno', message: 'manca il canonico' }])
+  })
+
+  // Only the home may differ by the trailing slash: `https://site` and `https://site/` are the same address.
+  it('accepts the canonical of the home with or without the trailing slash', async () => {
+    const { writePage, verify } = fakeSite()
+    writePage('/', html('prima.webp').replace(`href="${PRODUCTION}"`, `href="${PRODUCTION}/"`))
     expect((await verify()).problems).toEqual([])
   })
 
-  it('segnala una pagina che porta su un altro sito', async () => {
+  it('accepts a slash that only the canonical of the home has', async () => {
+    const { remote, writePage, verify } = fakeSite()
+    remote['/sitemap.xml']!.body = sitemap(PRODUCTION, `${PRODUCTION}/news/uno`)
+    writePage('/', html('prima.webp').replace(`href="${PRODUCTION}"`, `href="${PRODUCTION}/"`))
+    expect((await verify()).problems).toEqual([])
+  })
+
+  it('reports a page that the sitemap does not list', async () => {
     const { remote, verify } = fakeSite()
-    remote['/news/uno']!.url = `${PRODUCTION}/news/uno/`
+    remote['/sitemap.xml']!.body = sitemap(`${PRODUCTION}/`)
+    expect((await verify()).problems).toContainEqual({ page: '/news/uno', message: 'non è in sitemap' })
+  })
+})
+
+describe('verifyDeploy: RSS feed', () => {
+  it('reports an address of the feed that is not in the sitemap', async () => {
+    const { remote, verify } = fakeSite()
+    remote['/rss.xml']!.body = feed(`${PRODUCTION}/news/uno`, `${PRODUCTION}/news/uno/`)
     expect((await verify()).problems).toEqual([
-      { page: '/news/uno', message: `porta su un altro sito: ${PRODUCTION}/news/uno/` },
+      { page: '/rss.xml', message: `l’indirizzo ${PRODUCTION}/news/uno/ non è in sitemap` },
     ])
+  })
+
+  // Without splitting by item, the link of the next Articolo would be taken for this one.
+  it('reports an Articolo of the feed without a link', async () => {
+    const { remote, verify } = fakeSite()
+    remote['/rss.xml']!.body = feed(`${PRODUCTION}/news/uno`).replace('<item>', '<item></item><item>')
+    expect((await verify()).problems).toEqual([{ page: '/rss.xml', message: 'un Articolo non ha il suo <link>' }])
+  })
+
+  it.each([
+    { reply: { status: 404 }, message: 'risponde con stato 404, atteso 200' },
+    { reply: { body: feed() }, message: 'non contiene nessun Articolo' },
+  ])('reports a feed that cannot be used: $message', async ({ reply, message }) => {
+    const { remote, verify } = fakeSite()
+    remote['/rss.xml'] = reply
+    expect((await verify()).problems).toEqual([{ page: '/rss.xml', message }])
   })
 })
 

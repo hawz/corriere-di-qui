@@ -1,4 +1,5 @@
 // La lettura delle pagine generate da Nuxt. Bastano le espressioni regolari: l'HTML lo scrive sempre Vue.
+// `decode` also reads the sitemap and the feed, which use the same entities.
 
 export const SOCIAL_METAS = ['og:image', 'twitter:image'] as const
 export type SocialMeta = typeof SOCIAL_METAS[number]
@@ -20,11 +21,12 @@ export interface PageImages {
 const TAG = /<(?:img|source|meta)\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi
 const ATTRIBUTE = /\s([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/g
 
+// Ciò che è dentro commenti e script non è un tag della pagina. Netlify aggiunge i suoi script alle anteprime.
+const pageMarkup = (html: string) => html.replace(/<!--.*?-->|<script\b.*?<\/script>/gs, '')
+
 export function readImages(html: string): PageImages {
   const result: PageImages = { images: [], metas: {} }
-  // Ciò che è dentro commenti e script non è un tag della pagina. Netlify aggiunge i suoi script alle anteprime.
-  const markup = html.replace(/<!--.*?-->|<script\b.*?<\/script>/gs, '')
-  for (const [tag] of markup.matchAll(TAG)) {
+  for (const [tag] of pageMarkup(html).matchAll(TAG)) {
     const attributes = new Map([...tag.matchAll(ATTRIBUTE)]
       .map(([, name = '', double, single]) => [name.toLowerCase(), decode(double ?? single ?? '')]))
     if (/^<meta/i.test(tag)) {
@@ -44,9 +46,15 @@ export function readImages(html: string): PageImages {
   return result
 }
 
+export function readCanonical(html: string): string | undefined {
+  // Vue writes `rel` before `href`.
+  const href = pageMarkup(html).match(/<link rel="canonical" href="([^"]*)"/)?.[1]
+  return href === undefined ? undefined : decode(href)
+}
+
 const ENTITIES: Record<string, string> = { amp: '&', quot: '"', apos: '\'', lt: '<', gt: '>', '#39': '\'' }
 
 // In un passaggio solo: `&amp;lt;` resta il testo `&lt;`.
-function decode(value: string): string {
+export function decode(value: string): string {
   return value.replace(/&(amp|quot|apos|lt|gt|#39);/g, (_, name: string) => ENTITIES[name]!)
 }

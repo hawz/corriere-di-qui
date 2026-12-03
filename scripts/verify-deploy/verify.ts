@@ -1,6 +1,7 @@
 // La verifica di un sito pubblicato. File e rete arrivano da fuori: così si prova senza rete (tests/unit/).
+import { withoutTrailingSlash } from '../../app/utils/path.ts'
 import { comparePages, ipxProblems } from './compare.ts'
-import { type PageImages, readImages } from './html.ts'
+import { decode, type PageImages, readCanonical, readImages } from './html.ts'
 import { type ExpectedImage, readImageFile, responseProblem } from './images.ts'
 
 /** Indirizzi che il sito non ha: devono rispondere 404, anche tra gli Articoli. */
@@ -22,7 +23,7 @@ const TIMEOUT_MS = 30_000
 export interface Options {
   /** L’indirizzo del sito da verificare, senza percorso: un’anteprima di Netlify o la produzione. */
   siteUrl: string
-  /** I percorsi delle pagine da verificare. */
+  /** The paths of the pages the site must have. Those that only its sitemap lists are checked too. */
   pages: string[]
   /** L’HTML di una pagina nella build locale, dello stesso commit del sito. */
   readBuildPage: (path: string) => string | undefined
@@ -39,6 +40,8 @@ export interface Problem {
 
 export interface Result {
   problems: Problem[]
+  /** How many pages were asked for: those of `pages` and those of the sitemap. */
+  checkedPages: number
   /** Quanti indirizzi diversi della CDN hanno le immagini delle pagine. */
   imageAddresses: number
   /** Quante immagini diverse per i social indicano le pagine. */
@@ -52,9 +55,9 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
   const problems: Problem[] = []
 
   /** La risposta con il suo corpo; se la richiesta fallisce, il motivo. */
-  async function request(address: string | URL, headers: Record<string, string> = {}): Promise<Answer> {
+  async function request(address: string | URL, headers: Record<string, string> = {}, redirect: RequestInit['redirect'] = 'follow'): Promise<Answer> {
     try {
-      const response = await fetch(new URL(address, origin), { headers, signal: AbortSignal.timeout(TIMEOUT_MS) })
+      const response = await fetch(new URL(address, origin), { headers, redirect, signal: AbortSignal.timeout(TIMEOUT_MS) })
       return { response, body: new Uint8Array(await response.arrayBuffer()) }
     }
     catch (error) {
@@ -68,16 +71,77 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
   async function checkPage(page: string): Promise<string[]> {
     const local = readBuildPage(page)
     const found = local === undefined ? ['manca nella build locale: esegui di nuovo npm run generate'] : []
-    const result = await request(page)
+    // A page must answer at its own address: the sitemap and the canonical must not point at a redirect.
+    const result = await request(page, {}, 'manual')
     if ('failure' in result) return [...found, result.failure]
     const { response, body } = result
-    // Netlify reindirizza /news a /news/: va bene. Un altro sito no: si verificherebbe quello.
-    if (new URL(response.url).origin !== origin) return [...found, `porta su un altro sito: ${response.url}`]
-    if (response.status !== 200) return [...found, `risponde con stato ${response.status}, atteso 200`]
+    const unanswered = statusProblem(response)
+    if (unanswered) return [...found, unanswered]
     const html = new TextDecoder().decode(body)
     const images = readImages(html)
     published.set(page, images)
-    return [...found, ...ipxProblems(html, images), ...(local === undefined ? [] : comparePages(readImages(local), images))]
+    return [...found, ...canonicalProblems(page, html), ...ipxProblems(html, images), ...(local === undefined ? [] : comparePages(readImages(local), images))]
+  }
+
+  /** The canonical of a page must be its address in the sitemap. */
+  function canonicalProblems(page: string, html: string): string[] {
+    // An unusable sitemap is already a problem: without it there is nothing to compare with.
+    if (!sitemap.size) return []
+    const listed = sitemap.get(page)
+    if (!listed) return ['non è in sitemap']
+    const canonical = readCanonical(html)
+    if (!canonical) return ['manca il canonico']
+    // `https://site` and `https://site/` are the same address: only the home may differ by the slash.
+    const same = page === '/' ? withoutTrailingSlash(canonical) === withoutTrailingSlash(listed) : canonical === listed
+    return same ? [] : [`il canonico ${canonical} non coincide con l’indirizzo in sitemap ${listed}`]
+  }
+
+  /** The addresses of the published sitemap, by path. They name the production site, also on a preview. */
+  async function readSitemap(): Promise<Map<string, string>> {
+    const path = '/sitemap.xml'
+    const xml = await readSiteFile(path)
+    if (xml === undefined) return new Map()
+    const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/gs)].map(([, loc = '']) => decode(loc.trim()))
+    if (!locs.length) problems.push({ page: path, message: 'non contiene nessun indirizzo' })
+    problems.push(...locs.filter(loc => !URL.canParse(loc)).map(loc => ({ page: path, message: `indirizzo non valido: ${loc}` })))
+    return new Map(locs.filter(loc => URL.canParse(loc)).map(loc => [new URL(loc).pathname, loc]))
+  }
+
+  /** Every Articolo of the feed must be at an address of the sitemap. */
+  async function checkFeed() {
+    const path = '/rss.xml'
+    const xml = await readSiteFile(path)
+    if (xml === undefined) return
+    const items = [...xml.matchAll(/<item>(.*?)<\/item>/gs)].map(([, item = '']) => item)
+    if (!items.length) problems.push({ page: path, message: 'non contiene nessun Articolo' })
+    const listed = new Set(sitemap.values())
+    for (const item of items) {
+      const link = item.match(/<link>(.*?)<\/link>/s)?.[1]
+      if (link === undefined) {
+        problems.push({ page: path, message: 'un Articolo non ha il suo <link>' })
+        continue
+      }
+      const address = decode(link.trim())
+      // An unusable sitemap is already a problem: without it every address would be reported.
+      if (listed.size && !listed.has(address)) problems.push({ page: path, message: `l’indirizzo ${address} non è in sitemap` })
+    }
+  }
+
+  /** The text of a file of the site. If it does not answer, that is a problem. */
+  async function readSiteFile(path: string): Promise<string | undefined> {
+    const result = await request(path, {}, 'manual')
+    const unanswered = 'failure' in result ? result.failure : statusProblem(result.response)
+    if (unanswered) problems.push({ page: path, message: unanswered })
+    else if (!('failure' in result)) return new TextDecoder().decode(result.body)
+  }
+
+  /** What is wrong with an answer asked for with `redirect: 'manual'`, if it is not a 200. */
+  function statusProblem({ status, headers }: Response): string | undefined {
+    if (status === 200) return
+    const location = headers.get('location')
+    return location
+      ? `risponde con stato ${status} verso ${location}, atteso 200 senza reindirizzamenti`
+      : `risponde con stato ${status}, atteso 200`
   }
 
   async function checkMissingPage(page: string): Promise<string[]> {
@@ -140,8 +204,10 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
     problems.push(...found.flat())
   }
 
+  const sitemap = await readSitemap()
   // Le pagine si leggono una per volta: così `published` e i problemi seguono il loro ordine.
-  for (const page of pages) {
+  const allPages = new Set([...pages, ...sitemap.keys()])
+  for (const page of allPages) {
     problems.push(...(await checkPage(page)).map(message => ({ page, message })))
   }
 
@@ -160,11 +226,12 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
     })
   }
 
+  await checkFeed()
   await checkAll(MISSING_PAGES, page => page, checkMissingPage)
   await checkAll(imageAddresses, ([, pagesOfImage]) => pagesOfImage, ([address]) => checkPageImage(address))
   await checkAll(socialImages, ([, pagesOfImage]) => pagesOfImage, ([address]) => checkSocialImage(address))
 
-  return { problems, imageAddresses: imageAddresses.length, socialImages: socialImages.length }
+  return { problems, checkedPages: allPages.size, imageAddresses: imageAddresses.length, socialImages: socialImages.length }
 }
 
 /** Ogni indirizzo una volta sola, con le pagine che lo usano. */
