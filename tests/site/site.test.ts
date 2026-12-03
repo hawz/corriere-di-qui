@@ -13,6 +13,8 @@ const HOME_PAGE = fileURLToPath(new URL('../../content/pages/home.yml', import.m
 const OUTPUT = fileURLToPath(new URL('../../.output/public', import.meta.url))
 const STATIC_PAGES = ['/', '/news', '/about']
 const DEFAULT_SOCIAL_IMAGE = '/images/og-default.png'
+const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno',
+  'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
 
 const articles = readdirSync(NEWS, 'utf-8')
   .filter(file => file.endsWith('.md'))
@@ -136,6 +138,14 @@ describe('sito generato', () => {
   it.each(articles)('$path mostra il nome della sua Sezione', ({ path, sezione }) => {
     expect(sezione, 'Sezione non in elenco').toBeDefined()
     expect(bodyOf(path)).toMatch(new RegExp(`>\\s*${sezione}\\s*<`))
+  })
+
+  // The expected text is written here on its own, without `formatDate`. The Firma followed by the date is only in the
+  // byline: the date alone also appears in the row above the title.
+  it.each(articles)('$path shows the Firma and the date in its byline', ({ path, firma, date }) => {
+    const text = bodyOf(path).replace(/<!--.*?-->/gs, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+    const [year, month, day] = date.split('-').map(Number)
+    expect(text).toContain(`${firma} ${day} ${MONTHS[month! - 1]} ${year}`)
   })
 
   // Un link attorno al testo prenderebbe l'aspetto dei link dell'Articolo: rosso e sottolineato.

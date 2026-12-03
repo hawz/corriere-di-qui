@@ -25,25 +25,15 @@ usePageSeo({
       <!-- Articolo di apertura -->
       <div class="md:col-span-2 md:border-r md:border-rule md:pr-8">
         <template v-if="lead">
-          <span class="text-[10px] uppercase tracking-widest font-sans font-medium"
-            :class="sezioneTextClass(lead.sezione)">
-            {{ sezioneLabel(lead.sezione) }}
-          </span>
+          <SectionLabel :section="lead.sezione" />
           <NuxtLink :to="articlePath(lead.stem)">
             <h2 class="font-serif text-2xl md:text-4xl font-black leading-tight
                        text-ink mt-1 mb-2 hover:text-newsred transition-colors">
               {{ lead.title }}
             </h2>
           </NuxtLink>
-          <div class="flex items-center gap-2 text-xs font-sans text-muted mb-3">
-            <span v-if="lead.firma">{{ lead.firma }}</span>
-            <span class="w-1 h-1 bg-newsred rounded-full inline-block" />
-            <span>{{ formatDate(lead.date) }}</span>
-          </div>
-          <div v-if="lead.image" class="aspect-[16/9] overflow-hidden bg-rule mb-4">
-            <NuxtImg :src="lead.image" :alt="lead.title" sizes="sm:100vw md:60vw lg:607px"
-              class="w-full h-full object-cover" />
-          </div>
+          <ArticleByline :article="lead" class="text-xs mb-3" />
+          <ArticleImage :article="lead" sizes="sm:100vw md:60vw lg:607px" class="aspect-[16/9] bg-rule mb-4" />
           <p class="font-body italic text-base md:text-lg text-ink leading-relaxed mb-3">
             {{ lead.description }}
           </p>
@@ -58,10 +48,7 @@ usePageSeo({
       <aside class="flex flex-col gap-4 md:gap-6
                     border-t border-rule pt-4 md:border-t-0 md:pt-0">
         <article v-for="art in sidebar" :key="art.id" class="border-b border-rule pb-4 last:border-0 last:pb-0">
-          <span class="text-[10px] uppercase tracking-widest font-sans font-medium"
-            :class="sezioneTextClass(art.sezione)">
-            {{ sezioneLabel(art.sezione) }}
-          </span>
+          <SectionLabel :section="art.sezione" />
           <NuxtLink :to="articlePath(art.stem)">
             <h3 class="font-serif text-sm md:text-base font-bold leading-snug
                        text-ink mt-1 hover:text-newsred transition-colors">
@@ -77,10 +64,7 @@ usePageSeo({
     </div>
 
     <!-- GRIGLIA 3 COLONNE → 1 su mobile, 2 su tablet, 3 su desktop -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 md:gap-8
-                border-b border-rule pb-6 md:pb-8 mb-6 md:mb-8">
-      <BlogCard v-for="art in grid" :key="art.id" :article="art" />
-    </div>
+    <ArticleGrid :articles="grid" class="border-b border-rule pb-6 md:pb-8 mb-6 md:mb-8" />
 
     <!-- Link archivio -->
     <div class="text-center py-4">
