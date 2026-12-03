@@ -35,6 +35,9 @@ export default defineNuxtConfig({
 
   nitro: {
     prerender: {
+      // `news/<slug>.html` instead of `news/<slug>/index.html`: Netlify serves `/news/<slug>` with 200, while it answers
+      // 301 to `/news/<slug>/` when the page is a folder. Sitemap, canonical and feed use the form without the slash.
+      autoSubfolderIndex: false,
       // Nessuna pagina li collega, quindi il crawler della build non li troverebbe.
       routes: ['/sitemap.xml', '/robots.txt', '/rss.xml'],
     },
