@@ -107,16 +107,16 @@ function formatAndWidthProblems(file: Buffer): string[] {
 }
 
 const SIGN_COUNT = 12
-// The box of the home grows with the longest prediction.
+// The box of the home grows with the tallest prediction.
 const MAX_PREDICTION_LENGTH = 200
 
 /** The problems of content/pages/oroscopo.yml, one per item. */
 export function validateHoroscope(data: Frontmatter): string[] {
-  const signs = listProblems(data, 'segni')
+  const signProblems = listProblems(data, 'segni')
   const count = Array.isArray(data.segni) ? data.segni.length : 0
-  if (!signs.length && count !== SIGN_COUNT) signs.push(`segni: devono essere ${SIGN_COUNT}, sono ${count}`)
+  if (!signProblems.length && count !== SIGN_COUNT) signProblems.push(`segni: devono essere ${SIGN_COUNT}, sono ${count}`)
   // An empty list of predictions is allowed: it turns the box off.
-  return [...signs, ...listProblems(data, 'previsioni', MAX_PREDICTION_LENGTH)]
+  return [...signProblems, ...listProblems(data, 'previsioni', MAX_PREDICTION_LENGTH)]
 }
 
 // The problems of a list of texts, all different. A key with no entries is null in YAML, and counts as an empty list.
