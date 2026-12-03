@@ -4,7 +4,7 @@ Le issue e le spec di questo repo sono issue su GitHub (`hawz/corriere-di-qui`).
 
 ## Convenzioni
 
-- **Creare una issue**: `gh issue create --title "..." --body "..."`. Per i testi su più righe usa un heredoc.
+- **Creare una issue**: `gh issue create --title "..." --body "..." --label <stato>`. Per i testi su più righe usa un heredoc. Lo stato si sceglie prima di creare: vedi **Stato di una issue nuova**.
 - **Leggere una issue**: `gh issue view <numero> --json number,title,body,labels,comments`.
 - **Elencare le issue**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'`, con i filtri `--label` e `--state` che servono.
 - **Rendere una issue sub-issue di un'altra**: `gh issue create --parent <padre> ...`, oppure dopo con `gh issue edit <padre> --add-sub-issue <figlia>` (`gh` 2.94+). Con `gh` più vecchio: `gh api --method POST repos/<owner>/<repo>/issues/<padre>/sub_issues -F sub_issue_id=<id-db-figlia>` (id del database, come in **Blocchi**). Senza sub-issue, scrivi `Parte di #<padre>` in cima al testo della figlia.
@@ -17,6 +17,17 @@ Le issue e le spec di questo repo sono issue su GitHub (`hawz/corriere-di-qui`).
 `gh` ricava il repo da `git remote -v` quando è eseguito dentro un clone.
 
 Apri issue solo nei repo dell'utente. Non aprirne mai in `mattpocock/skills` (il repo da cui arrivano queste skill). In un fork, `gh` può puntare al repo di origine: prima del primo `gh issue create` di una sessione controlla la destinazione con `gh repo view --json nameWithOwner` e, se non è un repo dell'utente, chiedi conferma.
+
+## Stato di una issue nuova
+
+Ogni issue nasce con una sola etichetta di stato, anche quando la crea una skill o un'automazione. Prima di crearla rileggi il testo e scegli (nomi e significati in `docs/agents/triage-labels.md`):
+
+- `ready-for-agent`: il testo dice cosa costruire, ha criteri di accettazione verificabili e non lascia decisioni aperte, quindi un agente può implementarla senza fare domande;
+- `ready-for-human`: è specificata allo stesso modo, ma il lavoro richiede una persona (per esempio un pannello a cui l'agente non ha accesso);
+- `needs-info`: mancano informazioni che può dare solo qualcun altro;
+- `needs-triage`: in ogni altro caso, e quando hai un dubbio.
+
+Quando riferisci di aver creato la issue, di' quale etichetta ha e perché. Le issue di `/wayfinder` usano invece le etichette `wayfinder:*` (vedi **Wayfinding operations**).
 
 ## Consegna di un ticket
 
