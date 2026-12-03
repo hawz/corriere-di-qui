@@ -168,7 +168,7 @@ describe('imageProblems', () => {
 describe('validateBodyImages', () => {
   const { publicDir } = references
   const problemsOf = (markdown: string) => validateBodyImages(markdown, publicDir)
-  const tooWide = (address: string) =>
+  const tooWideProblem = (address: string) =>
     `testo, immagine ${address}: il file public${address} è largo 2001 px: il massimo è 2000 px`
 
   it('accetta un testo senza immagini o con immagini entro i limiti', async () => {
@@ -190,7 +190,7 @@ describe('validateBodyImages', () => {
     ['con un blocco MDC', '::prose-img\n---\nsrc: /images/larga-2001.png\n---\n::'],
     ['con <NuxtImg>', '<NuxtImg src="/images/larga-2001.png"></NuxtImg>'],
   ])('controlla un’immagine %s', async (_form, markdown) => {
-    expect(await problemsOf(markdown)).toEqual([tooWide('/images/larga-2001.png')])
+    expect(await problemsOf(markdown)).toEqual([tooWideProblem('/images/larga-2001.png')])
   })
 
   // La CDN di Netlify rifiuta un indirizzo esterno: sul sito l’immagine non si vedrebbe.
@@ -202,7 +202,7 @@ describe('validateBodyImages', () => {
 
   it('elenca i problemi di tutte le immagini', async () => {
     expect(await problemsOf('![a](/images/larga-2001.png)\n\n![b](/images/non-esiste.png)')).toEqual([
-      tooWide('/images/larga-2001.png'),
+      tooWideProblem('/images/larga-2001.png'),
       'testo, immagine /images/non-esiste.png: il file public/images/non-esiste.png non esiste',
     ])
   })
