@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { generatedPageFile } from '../../app/utils/path'
 import { SEZIONI } from '../../app/utils/sezioni'
-import { readArticles, readPageFile } from '../../scripts/content-files'
+import { articleAddress, articleFiles, readArticle, readPageFile } from '../../scripts/content-files'
 
 const OUTPUT = fileURLToPath(new URL('../../.output/public', import.meta.url))
 const STATIC_PAGES = ['/', '/news', '/about']
@@ -12,15 +12,18 @@ const DEFAULT_SOCIAL_IMAGE = '/images/og-default.png'
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno',
   'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
 
-const articles = readArticles().map(({ path, data }) => ({
-  path,
-  title: String(data.title),
-  description: String(data.description),
-  date: String(data.date),
-  firma: String(data.firma),
-  sezione: SEZIONI.find(sezione => sezione.slug === data.sezione)?.label,
-  image: data.image as string | undefined,
-}))
+const articles = articleFiles().map((file) => {
+  const { data } = readArticle(file)
+  return {
+    path: articleAddress(file),
+    title: String(data.title),
+    description: String(data.description),
+    date: String(data.date),
+    firma: String(data.firma),
+    sezione: SEZIONI.find(sezione => sezione.slug === data.sezione)?.label,
+    image: data.image as string | undefined,
+  }
+})
 
 const ALL_PAGES = [...STATIC_PAGES, ...articles.map(a => a.path)]
 

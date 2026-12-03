@@ -6,7 +6,7 @@ import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { generatedPageFile } from '../app/utils/path.ts'
 import { STATIC_PAGES } from '../app/utils/staticPages.ts'
-import { readArticles } from './content-files.ts'
+import { articleAddress, articleFiles } from './content-files.ts'
 import { verifyDeploy } from './verify-deploy/verify.ts'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -38,7 +38,7 @@ function readInside(directory: string, path: string): Buffer | undefined {
 const siteUrl = readSiteUrl(process.argv[2])
 if (!existsSync(join(BUILD, 'index.html'))) stop('Manca la build locale in .output/public: esegui prima npm run generate')
 
-const pages = [...STATIC_PAGES.map(page => page.path), ...readArticles().map(article => article.path)]
+const pages = [...STATIC_PAGES.map(page => page.path), ...articleFiles().map(articleAddress)]
 
 console.log(`Verifico ${siteUrl} con la build locale in .output/public\n`)
 

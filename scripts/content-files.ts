@@ -6,17 +6,20 @@ import { fileURLToPath } from 'node:url'
 import matter from 'gray-matter'
 
 const CONTENT = fileURLToPath(new URL('../content', import.meta.url))
+const NEWS = join(CONTENT, 'news')
 
-/** The Articoli of content/news, by file name: `path` is the address of the page, `body` the Markdown text. */
-export function readArticles() {
-  const news = join(CONTENT, 'news')
-  return readdirSync(news, 'utf-8')
-    .filter(file => file.endsWith('.md'))
-    .sort()
-    .map((file) => {
-      const { data, content: body } = matter(readFileSync(join(news, file), 'utf-8'))
-      return { file, path: `/news/${file.slice(0, -'.md'.length)}`, data, body }
-    })
+/** The names of the files of the Articoli in content/news, in alphabetical order. */
+export function articleFiles(): string[] {
+  return readdirSync(NEWS, 'utf-8').filter(file => file.endsWith('.md')).sort()
+}
+
+/** The address of the page of an Articolo, from the name of its file. */
+export const articleAddress = (file: string) => `/news/${file.slice(0, -'.md'.length)}`
+
+/** The frontmatter and the Markdown text of an Articolo. One at a time: a badly written one stops only who reads it. */
+export function readArticle(file: string) {
+  const { data, content: body } = matter(readFileSync(join(NEWS, file), 'utf-8'))
+  return { data, body }
 }
 
 /** A file of content/pages, like `about`: its text and the values written in it. */

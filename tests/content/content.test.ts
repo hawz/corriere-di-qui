@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { IMMAGINE_SOCIAL_PREDEFINITA } from '../../app/utils/immagini'
 import { SEZIONI } from '../../app/utils/sezioni'
-import { readArticles, readPageFile } from '../../scripts/content-files'
+import { articleFiles, readArticle, readPageFile } from '../../scripts/content-files'
 import { imageProblems, validateArticle, validateBodyImages } from './validators'
 
 const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url))
@@ -20,7 +20,7 @@ const riferimenti = {
 const expectNoProblems = (file: string, problems: string[]) =>
   expect(problems, `${file}\n  - ${problems.join('\n  - ')}`).toEqual([])
 
-const articles = readArticles()
+const articles = articleFiles()
 
 describe('content/pages/about.yml', () => {
   // Il dominio del giornale non ha record DNS, quindi nessun indirizzo su quel dominio riceve posta.
@@ -51,7 +51,8 @@ describe('content/news', () => {
     expect(riferimenti.firme).not.toEqual([])
   })
 
-  it.each(articles)('$file ha tutti i campi, con Sezione e Firma del giornale, e immagini entro i limiti', async ({ file, data, body }) => {
+  it.each(articles)('%s ha tutti i campi, con Sezione e Firma del giornale, e immagini entro i limiti', async (file) => {
+    const { data, body } = readArticle(file)
     expectNoProblems(`content/news/${file}`,
       [...validateArticle(data, riferimenti), ...await validateBodyImages(body, PUBLIC)])
   })
