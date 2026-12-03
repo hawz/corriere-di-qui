@@ -1,4 +1,5 @@
 // La lettura delle pagine generate da Nuxt. Bastano le espressioni regolari: l'HTML lo scrive sempre Vue.
+// `decode` also reads the sitemap and the feed, which use the same entities.
 
 export const SOCIAL_METAS = ['og:image', 'twitter:image'] as const
 export type SocialMeta = typeof SOCIAL_METAS[number]

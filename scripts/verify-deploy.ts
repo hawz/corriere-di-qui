@@ -44,7 +44,7 @@ const pages = ['/', '/news', '/about', ...articles]
 
 console.log(`Verifico ${siteUrl} con la build locale in .output/public\n`)
 
-const { problems, imageAddresses, socialImages } = await verifyDeploy({
+const { problems, checkedPages, imageAddresses, socialImages } = await verifyDeploy({
   siteUrl,
   pages,
   readBuildPage: path => readInside(BUILD, generatedPageFile(path))?.toString('utf-8'),
@@ -54,7 +54,7 @@ const { problems, imageAddresses, socialImages } = await verifyDeploy({
 
 for (const { page, message } of problems) console.error(`✗ ${page}: ${message}`)
 
-console.log(`${problems.length ? '\n' : ''}Controllate ${pages.length} pagine, ${imageAddresses} indirizzi di immagini e ${socialImages} immagini per i social.`)
+console.log(`${problems.length ? '\n' : ''}Controllate ${checkedPages} pagine, ${imageAddresses} indirizzi di immagini e ${socialImages} immagini per i social.`)
 if (problems.length) {
   console.error(`Problemi: ${problems.length}.`)
   // Senza `process.exit`: l'output ancora in coda verrebbe tagliato.

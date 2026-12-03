@@ -174,6 +174,18 @@ describe('verifyDeploy: sitemap', () => {
     expect(requests.map(request => request.address)).toContain(`${SITE}/news/due`)
   })
 
+  it('counts the pages it checked, including those that only the sitemap has', async () => {
+    const { remote, verify } = fakeSite()
+    remote['/sitemap.xml']!.body = sitemap(`${PRODUCTION}/`, `${PRODUCTION}/news/uno`, `${PRODUCTION}/news/due`)
+    expect((await verify()).checkedPages).toBe(3)
+  })
+
+  it('reports an address of the sitemap that is not absolute, and checks the others', async () => {
+    const { remote, verify } = fakeSite()
+    remote['/sitemap.xml']!.body = sitemap(`${PRODUCTION}/`, `${PRODUCTION}/news/uno`, '/about')
+    expect((await verify()).problems).toEqual([{ page: '/sitemap.xml', message: 'indirizzo non valido: /about' }])
+  })
+
   it.each([
     { reply: { status: 404 }, message: 'risponde con stato 404, atteso 200' },
     { reply: { body: sitemap() }, message: 'non contiene nessun indirizzo' },
@@ -188,9 +200,9 @@ describe('verifyDeploy: canonical', () => {
   const canonical = `<link rel="canonical" href="${PRODUCTION}/news/uno">`
 
   it.each([
-    { caso: 'with a trailing slash', href: `${PRODUCTION}/news/uno/` },
-    { caso: 'of another page', href: `${PRODUCTION}/news/due` },
-  ])('reports a canonical $caso', async ({ href }) => {
+    { scenario: 'with a trailing slash', href: `${PRODUCTION}/news/uno/` },
+    { scenario: 'of another page', href: `${PRODUCTION}/news/due` },
+  ])('reports a canonical $scenario', async ({ href }) => {
     const { writePage, verify } = fakeSite()
     writePage('/news/uno', html('uno.webp').replace(canonical, `<link rel="canonical" href="${href}">`))
     expect((await verify()).problems).toEqual([{
@@ -205,9 +217,16 @@ describe('verifyDeploy: canonical', () => {
     expect((await verify()).problems).toEqual([{ page: '/news/uno', message: 'manca il canonico' }])
   })
 
-  // Only the home may differ by the trailing slash: `https://sito` and `https://sito/` are the same address.
+  // Only the home may differ by the trailing slash: `https://site` and `https://site/` are the same address.
   it('accepts the canonical of the home with or without the trailing slash', async () => {
     const { writePage, verify } = fakeSite()
+    writePage('/', html('prima.webp').replace(`href="${PRODUCTION}"`, `href="${PRODUCTION}/"`))
+    expect((await verify()).problems).toEqual([])
+  })
+
+  it('accepts a slash that only the canonical of the home has', async () => {
+    const { remote, writePage, verify } = fakeSite()
+    remote['/sitemap.xml']!.body = sitemap(PRODUCTION, `${PRODUCTION}/news/uno`)
     writePage('/', html('prima.webp').replace(`href="${PRODUCTION}"`, `href="${PRODUCTION}/"`))
     expect((await verify()).problems).toEqual([])
   })
@@ -226,6 +245,13 @@ describe('verifyDeploy: RSS feed', () => {
     expect((await verify()).problems).toEqual([
       { page: '/rss.xml', message: `l’indirizzo ${PRODUCTION}/news/uno/ non è in sitemap` },
     ])
+  })
+
+  // Without splitting by item, the link of the next Articolo would be taken for this one.
+  it('reports an Articolo of the feed without a link', async () => {
+    const { remote, verify } = fakeSite()
+    remote['/rss.xml']!.body = feed(`${PRODUCTION}/news/uno`).replace('<item>', '<item></item><item>')
+    expect((await verify()).problems).toEqual([{ page: '/rss.xml', message: 'un Articolo non ha il suo <link>' }])
   })
 
   it.each([

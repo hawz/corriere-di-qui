@@ -1,4 +1,5 @@
 // La verifica di un sito pubblicato. File e rete arrivano da fuori: così si prova senza rete (tests/unit/).
+import { withoutTrailingSlash } from '../../app/utils/path.ts'
 import { comparePages, ipxProblems } from './compare.ts'
 import { decode, type PageImages, readCanonical, readImages } from './html.ts'
 import { type ExpectedImage, readImageFile, responseProblem } from './images.ts'
@@ -22,7 +23,7 @@ const TIMEOUT_MS = 30_000
 export interface Options {
   /** L’indirizzo del sito da verificare, senza percorso: un’anteprima di Netlify o la produzione. */
   siteUrl: string
-  /** I percorsi delle pagine da verificare. */
+  /** The paths of the pages the site must have. Those that only its sitemap lists are checked too. */
   pages: string[]
   /** L’HTML di una pagina nella build locale, dello stesso commit del sito. */
   readBuildPage: (path: string) => string | undefined
@@ -39,6 +40,8 @@ export interface Problem {
 
 export interface Result {
   problems: Problem[]
+  /** How many pages were asked for: those of `pages` and those of the sitemap. */
+  checkedPages: number
   /** Quanti indirizzi diversi della CDN hanno le immagini delle pagine. */
   imageAddresses: number
   /** Quante immagini diverse per i social indicano le pagine. */
@@ -62,8 +65,6 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
     }
   }
 
-  let sitemap = new Map<string, string>()
-
   /** Le immagini di ogni pagina letta dal sito. */
   const published = new Map<string, PageImages>()
 
@@ -74,48 +75,12 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
     const result = await request(page, {}, 'manual')
     if ('failure' in result) return [...found, result.failure]
     const { response, body } = result
-    if (response.status !== 200) {
-      const location = response.headers.get('location')
-      return [...found, location
-        ? `risponde con stato ${response.status} verso ${location}, atteso 200 senza reindirizzamenti`
-        : `risponde con stato ${response.status}, atteso 200`]
-    }
+    const unanswered = statusProblem(response)
+    if (unanswered) return [...found, unanswered]
     const html = new TextDecoder().decode(body)
     const images = readImages(html)
     published.set(page, images)
     return [...found, ...canonicalProblems(page, html), ...ipxProblems(html, images), ...(local === undefined ? [] : comparePages(readImages(local), images))]
-  }
-
-  /** The addresses of the published sitemap, by path. They name the production site, also on a preview. */
-  async function readSitemap(): Promise<Map<string, string>> {
-    const locs = await readList('/sitemap.xml', /<loc>(.*?)<\/loc>/gs, 'non contiene nessun indirizzo')
-    return new Map(locs.map(loc => [new URL(loc).pathname, loc]))
-  }
-
-  /** Every Articolo of the feed must be at an address of the sitemap. The `<link>` of the channel is the home. */
-  async function checkFeed() {
-    const links = await readList('/rss.xml', /<item>.*?<link>(.*?)<\/link>/gs, 'non contiene nessun Articolo')
-    const listed = new Set(sitemap.values())
-    // An unusable sitemap is already a problem: without it every address would be reported.
-    if (!listed.size) return
-    problems.push(...links.filter(link => !listed.has(link))
-      .map(link => ({ page: '/rss.xml', message: `l’indirizzo ${link} non è in sitemap` })))
-  }
-
-  /** The addresses listed in a file of the site. A file that cannot be used, or lists none, is a problem. */
-  async function readList(path: string, entry: RegExp, empty: string): Promise<string[]> {
-    const result = await request(path, {}, 'manual')
-    if ('failure' in result) {
-      problems.push({ page: path, message: result.failure })
-      return []
-    }
-    const { status } = result.response
-    const found = status === 200
-      ? [...new TextDecoder().decode(result.body).matchAll(entry)].map(([, address = '']) => decode(address.trim()))
-      : []
-    if (status !== 200) problems.push({ page: path, message: `risponde con stato ${status}, atteso 200` })
-    else if (!found.length) problems.push({ page: path, message: empty })
-    return found
   }
 
   /** The canonical of a page must be its address in the sitemap. */
@@ -127,8 +92,56 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
     const canonical = readCanonical(html)
     if (!canonical) return ['manca il canonico']
     // `https://site` and `https://site/` are the same address: only the home may differ by the slash.
-    if (canonical === listed || (page === '/' && `${canonical}/` === listed)) return []
-    return [`il canonico ${canonical} non coincide con l’indirizzo in sitemap ${listed}`]
+    const same = page === '/' ? withoutTrailingSlash(canonical) === withoutTrailingSlash(listed) : canonical === listed
+    return same ? [] : [`il canonico ${canonical} non coincide con l’indirizzo in sitemap ${listed}`]
+  }
+
+  /** The addresses of the published sitemap, by path. They name the production site, also on a preview. */
+  async function readSitemap(): Promise<Map<string, string>> {
+    const path = '/sitemap.xml'
+    const xml = await readSiteFile(path)
+    if (xml === undefined) return new Map()
+    const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/gs)].map(([, loc = '']) => decode(loc.trim()))
+    if (!locs.length) problems.push({ page: path, message: 'non contiene nessun indirizzo' })
+    problems.push(...locs.filter(loc => !URL.canParse(loc)).map(loc => ({ page: path, message: `indirizzo non valido: ${loc}` })))
+    return new Map(locs.filter(loc => URL.canParse(loc)).map(loc => [new URL(loc).pathname, loc]))
+  }
+
+  /** Every Articolo of the feed must be at an address of the sitemap. */
+  async function checkFeed() {
+    const path = '/rss.xml'
+    const xml = await readSiteFile(path)
+    if (xml === undefined) return
+    const items = [...xml.matchAll(/<item>(.*?)<\/item>/gs)].map(([, item = '']) => item)
+    if (!items.length) problems.push({ page: path, message: 'non contiene nessun Articolo' })
+    const listed = new Set(sitemap.values())
+    for (const item of items) {
+      const link = item.match(/<link>(.*?)<\/link>/s)?.[1]
+      if (link === undefined) {
+        problems.push({ page: path, message: 'un Articolo non ha il suo <link>' })
+        continue
+      }
+      const address = decode(link.trim())
+      // An unusable sitemap is already a problem: without it every address would be reported.
+      if (listed.size && !listed.has(address)) problems.push({ page: path, message: `l’indirizzo ${address} non è in sitemap` })
+    }
+  }
+
+  /** The text of a file of the site. If it does not answer, that is a problem. */
+  async function readSiteFile(path: string): Promise<string | undefined> {
+    const result = await request(path, {}, 'manual')
+    const unanswered = 'failure' in result ? result.failure : statusProblem(result.response)
+    if (unanswered) problems.push({ page: path, message: unanswered })
+    else if (!('failure' in result)) return new TextDecoder().decode(result.body)
+  }
+
+  /** What is wrong with an answer asked for with `redirect: 'manual'`, if it is not a 200. */
+  function statusProblem({ status, headers }: Response): string | undefined {
+    if (status === 200) return
+    const location = headers.get('location')
+    return location
+      ? `risponde con stato ${status} verso ${location}, atteso 200 senza reindirizzamenti`
+      : `risponde con stato ${status}, atteso 200`
   }
 
   async function checkMissingPage(page: string): Promise<string[]> {
@@ -191,9 +204,10 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
     problems.push(...found.flat())
   }
 
-  sitemap = await readSitemap()
+  const sitemap = await readSitemap()
   // Le pagine si leggono una per volta: così `published` e i problemi seguono il loro ordine.
-  for (const page of new Set([...pages, ...sitemap.keys()])) {
+  const allPages = new Set([...pages, ...sitemap.keys()])
+  for (const page of allPages) {
     problems.push(...(await checkPage(page)).map(message => ({ page, message })))
   }
 
@@ -217,7 +231,7 @@ export async function verifyDeploy({ siteUrl, pages, readBuildPage, readPublicFi
   await checkAll(imageAddresses, ([, pagesOfImage]) => pagesOfImage, ([address]) => checkPageImage(address))
   await checkAll(socialImages, ([, pagesOfImage]) => pagesOfImage, ([address]) => checkSocialImage(address))
 
-  return { problems, imageAddresses: imageAddresses.length, socialImages: socialImages.length }
+  return { problems, checkedPages: allPages.size, imageAddresses: imageAddresses.length, socialImages: socialImages.length }
 }
 
 /** Ogni indirizzo una volta sola, con le pagine che lo usano. */
