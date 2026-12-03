@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppHeader from '~/components/AppHeader.vue'
 import AppFooter from '~/components/AppFooter.vue'
+import ScrollToTop from '~/components/ScrollToTop.vue'
 </script>
 
 <template>
@@ -10,5 +11,6 @@ import AppFooter from '~/components/AppFooter.vue'
       <slot />
     </main>
     <AppFooter />
+    <ScrollToTop />
   </div>
 </template>
