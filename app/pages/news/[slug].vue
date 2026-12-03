@@ -35,10 +35,7 @@ usePageSeo({
 
     <!-- Sezione + data -->
     <div class="flex items-center gap-3 mb-4">
-      <span class="text-[10px] uppercase tracking-widest font-sans font-medium"
-        :class="sezioneTextClass(article.sezione)">
-        {{ sezioneLabel(article.sezione) }}
-      </span>
+      <SectionLabel :section="article.sezione" />
       <span class="w-1 h-1 bg-rule rounded-full inline-block" />
       <span class="text-xs font-sans text-muted">{{ formatDate(article.date) }}</span>
     </div>
@@ -54,23 +51,18 @@ usePageSeo({
     </p>
 
     <!-- Byline -->
-    <div class="flex flex-wrap items-center gap-2 text-sm font-sans text-muted border-t border-b border-rule py-3 mb-8">
-      <span v-if="article.firma" class="font-medium text-ink">{{ article.firma }}</span>
-      <span v-if="article.firma" class="w-1 h-1 bg-newsred rounded-full inline-block" />
-      <span>{{ formatDate(article.date) }}</span>
+    <ArticleByline :article="article" name-class="font-medium text-ink"
+      class="flex-wrap text-sm border-t border-b border-rule py-3 mb-8">
       <span v-if="article.tags?.length" class="flex flex-wrap gap-2 w-full sm:w-auto sm:ml-auto sm:justify-end">
         <span v-for="tag in article.tags" :key="tag"
           class="text-[10px] uppercase tracking-wider bg-rule px-2 py-0.5 rounded-sm">
           {{ tag }}
         </span>
       </span>
-    </div>
+    </ArticleByline>
 
     <!-- Immagine hero -->
-    <div v-if="article.image" class="aspect-[16/9] overflow-hidden bg-rule mb-8">
-      <NuxtImg :src="article.image" :alt="article.title" sizes="sm:100vw md:720px"
-        class="w-full h-full object-cover" />
-    </div>
+    <ArticleImage :article="article" :sizes="ARTICLE_COLUMN_SIZES" class="aspect-[16/9] bg-rule mb-8" />
 
     <!-- Corpo articolo -->
     <div class="prose-article">
@@ -98,26 +90,26 @@ usePageSeo({
 
 <style>
 .prose-article {
-  font-family: 'Source Serif 4', Georgia, serif;
+  font-family: theme('fontFamily.body');
   font-size: 1.05rem;
   line-height: 1.85;
   color: #222;
 }
 
 .prose-article h2 {
-  font-family: 'Playfair Display', serif;
+  font-family: theme('fontFamily.serif');
   font-size: 1.6rem;
   font-weight: 700;
   margin: 2.5rem 0 1rem;
-  color: #111;
+  color: theme('colors.ink');
 }
 
 .prose-article h3 {
-  font-family: 'Playfair Display', serif;
+  font-family: theme('fontFamily.serif');
   font-size: 1.25rem;
   font-weight: 700;
   margin: 2rem 0 0.75rem;
-  color: #111;
+  color: theme('colors.ink');
 }
 
 .prose-article p {
@@ -126,7 +118,7 @@ usePageSeo({
 
 .prose-article strong {
   font-weight: 600;
-  color: #111;
+  color: theme('colors.ink');
 }
 
 .prose-article em {
@@ -135,7 +127,7 @@ usePageSeo({
 }
 
 .prose-article blockquote {
-  border-left: 3px solid #C0392B;
+  border-left: 3px solid theme('colors.newsred');
   padding-left: 1.25rem;
   margin: 2rem 0;
   font-style: italic;
@@ -143,7 +135,7 @@ usePageSeo({
 }
 
 .prose-article a {
-  color: #C0392B;
+  color: theme('colors.newsred');
   text-decoration: underline;
   text-underline-offset: 3px;
 }

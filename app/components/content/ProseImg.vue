@@ -9,5 +9,5 @@ const { src = '', alt = '', width = undefined, height = undefined } = defineProp
 </script>
 
 <template>
-  <NuxtImg :src="src" :alt="alt" :width="width" :height="height" sizes="sm:100vw md:720px" />
+  <NuxtImg :src="src" :alt="alt" :width="width" :height="height" :sizes="ARTICLE_COLUMN_SIZES" />
 </template>

@@ -61,16 +61,10 @@ usePageSeo({
     <!-- Articolo in evidenza -->
     <div v-if="featured" class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8
             border-b border-rule pb-6 md:pb-8 mb-6 md:mb-8">
-      <div v-if="featured.image" class="aspect-[4/3] overflow-hidden bg-rule">
-        <!-- Il riquadro 4:3 taglia ai lati un'immagine orizzontale: `sizes` segue l'immagine, circa 1,4 volte il riquadro. -->
-        <NuxtImg :src="featured.image" :alt="featured.title" sizes="sm:140vw md:63vw lg:649px"
-          class="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
-      </div>
+      <!-- Il riquadro 4:3 taglia ai lati un'immagine orizzontale: `sizes` segue l'immagine, circa 1,4 volte il riquadro. -->
+      <ArticleImage :article="featured" sizes="sm:140vw md:63vw lg:649px" zoom class="aspect-[4/3] bg-rule" />
       <div class="flex flex-col justify-center">
-        <span class="text-[10px] uppercase tracking-widest font-sans font-medium mb-2"
-          :class="sezioneTextClass(featured.sezione)">
-          {{ sezioneLabel(featured.sezione) }}
-        </span>
+        <SectionLabel :section="featured.sezione" class="mb-2" />
         <NuxtLink :to="articlePath(featured.stem)">
           <h3 class="font-serif text-2xl md:text-3xl font-black leading-tight
                  text-ink hover:text-newsred transition-colors mb-3">
@@ -80,18 +74,12 @@ usePageSeo({
         <p class="font-body italic text-muted leading-relaxed text-sm mb-4">
           {{ featured.description }}
         </p>
-        <div class="flex items-center gap-2 text-xs font-sans text-muted">
-          <span v-if="featured.firma">{{ featured.firma }}</span>
-          <span class="w-1 h-1 bg-newsred rounded-full inline-block" />
-          <span>{{ formatDate(featured.date) }}</span>
-        </div>
+        <ArticleByline :article="featured" class="text-xs" />
       </div>
     </div>
 
     <!-- Griglia articoli -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 md:gap-8">
-      <BlogCard v-for="art in rest" :key="art.id" :article="art" />
-    </div>
+    <ArticleGrid :articles="rest" />
 
     <!-- Nessun risultato -->
     <div v-if="filtered.length === 0" class="text-center py-20 text-muted font-body italic">
