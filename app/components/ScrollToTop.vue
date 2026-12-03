@@ -1,18 +1,13 @@
 <script setup lang="ts">
-// Distance from the bottom of the page (in px) within which the button shows up.
-const SHOW_WITHIN_PX = 100
+// How far down the page (in px) the reader has to scroll before the button shows up.
+const SHOW_AFTER_PX = 400
 
 const visible = shallowRef(false)
 
-// Only touches `window` and `document` in the browser: the listeners are added in
-// `onMounted`, which never runs during `nuxt generate`.
+// Only touches `window` in the browser: the listeners are added in `onMounted`,
+// which never runs during `nuxt generate`.
 function updateVisibility() {
-  const viewportHeight = window.innerHeight
-  const pageHeight = document.documentElement.scrollHeight
-  const isScrollable = pageHeight > viewportHeight
-  const isNearBottom = window.scrollY + viewportHeight >= pageHeight - SHOW_WITHIN_PX
-  // A page that fits in the viewport has nowhere to scroll back to.
-  visible.value = isScrollable && isNearBottom
+  visible.value = window.scrollY > SHOW_AFTER_PX
 }
 
 function scrollToTop() {
@@ -22,14 +17,12 @@ function scrollToTop() {
 
 onMounted(() => {
   window.addEventListener('scroll', updateVisibility, { passive: true })
-  window.addEventListener('resize', updateVisibility, { passive: true })
-  // The page may already be scrolled (reload, back navigation) or short.
+  // The page may already be scrolled (reload, back navigation).
   updateVisibility()
 })
 
 onUnmounted(() => {
   window.removeEventListener('scroll', updateVisibility)
-  window.removeEventListener('resize', updateVisibility)
 })
 </script>
 
