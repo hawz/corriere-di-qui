@@ -7,7 +7,7 @@ defineProps<{ article: NewsCollectionItem }>()
 <template>
   <article class="flex flex-col gap-2">
     <!-- Immagine -->
-    <NuxtLink :to="articlePath(article.stem)">
+    <NuxtLink v-if="article.image" :to="articlePath(article.stem)">
       <ArticleImage :article="article" sizes="sm:100vw md:304px" zoom class="aspect-[16/9] bg-gray-100 rounded-sm" />
     </NuxtLink>
 
