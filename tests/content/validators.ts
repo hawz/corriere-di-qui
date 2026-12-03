@@ -1,11 +1,13 @@
 import { readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { parseMarkdown } from '@nuxtjs/mdc/runtime'
-import { imageMeta } from 'image-meta'
+import { articleSchema } from '../../articleSchema'
+import { readImageFile } from '../../scripts/image-file'
 
 type Frontmatter = Record<string, unknown>
 
-const REQUIRED = ['title', 'description', 'date', 'image', 'sezione', 'firma']
+// The fields that the schema of the Articoli does not mark as optional, in its order.
+const REQUIRED = Object.entries(articleSchema.shape).filter(([, field]) => !field.isOptional()).map(([name]) => name)
 // La data ha un controllo tutto suo: vedi dateProblem.
 const TEXT = REQUIRED.filter(field => field !== 'date')
 
@@ -97,16 +99,9 @@ export function imageProblems(image: string, publicDir: string): string[] {
 // Formato e larghezza si leggono dal contenuto del file: il nome e l’estensione non contano.
 function formatAndWidthProblems(file: Buffer): string[] {
   const ammessi = `sono ammessi ${new Intl.ListFormat('it').format(FORMATI.values())}`
-  let meta: ReturnType<typeof imageMeta>
-  try {
-    meta = imageMeta(file)
-  }
-  catch {
-    return [`non è un’immagine riconosciuta: ${ammessi}`]
-  }
-  const { type = '', width = 0, height = 0, orientation = 1 } = meta
-  if (!FORMATI.has(type)) return [`è un file ${type.toUpperCase()}: ${ammessi}`]
-  // Con l’orientamento EXIF da 5 a 8 la foto si vede ruotata di 90°.
-  const larghezza = orientation >= 5 ? height : width
+  const image = readImageFile(file)
+  if (!image) return [`non è un’immagine riconosciuta: ${ammessi}`]
+  const { format = '', width: larghezza } = image
+  if (!FORMATI.has(format)) return [`è un file ${format.toUpperCase()}: ${ammessi}`]
   return larghezza > MAX_LARGHEZZA ? [`è largo ${larghezza} px: il massimo è ${MAX_LARGHEZZA} px`] : []
 }
