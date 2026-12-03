@@ -3,8 +3,6 @@
 /** I dati delle pagine in `content/pages/`, uno per file. */
 interface Pagine {
   'pages/home': {
-    masthead?: string
-    tagline?: string
     subtagline?: string
     ticker?: string[]
   }
