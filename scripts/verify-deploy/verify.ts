@@ -2,7 +2,8 @@
 import { withoutTrailingSlash } from '../../app/utils/path.ts'
 import { comparePages, ipxProblems } from './compare.ts'
 import { decode, type PageImages, readCanonical, readImages } from './html.ts'
-import { type ExpectedImage, readImageFile, responseProblem } from './images.ts'
+import { readImageFile } from '../image-file.ts'
+import { type ExpectedImage, responseProblem } from './images.ts'
 
 /** Indirizzi che il sito non ha: devono rispondere 404, anche tra gli Articoli. */
 const MISSING_PAGES = ['/indirizzo-inesistente', '/news/articolo-inesistente']

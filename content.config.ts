@@ -1,5 +1,6 @@
 // content.config.ts
 import { defineContentConfig, defineCollection, z } from '@nuxt/content'
+import { articleSchema } from './articleSchema'
 
 export default defineContentConfig({
   collections: {
@@ -12,15 +13,7 @@ export default defineContentConfig({
     news: defineCollection({
       type: 'page',
       source: 'news/*.md',
-      schema: z.object({
-        title: z.string(),
-        description: z.string(),
-        date: z.string(),
-        image: z.string(),
-        sezione: z.string(),
-        firma: z.string(),
-        tags: z.array(z.string()).optional(),
-      }),
+      schema: articleSchema,
     }),
   },
 })

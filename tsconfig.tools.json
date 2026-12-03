@@ -12,5 +12,5 @@
     "lib": ["ESNext"],
     "types": ["node"]
   },
-  "include": ["./content.config.ts", "./tailwind.config.ts", "./vitest.config.ts", "./scripts/**/*.ts", "./tests/**/*.ts"]
+  "include": ["./content.config.ts", "./articleSchema.ts", "./tailwind.config.ts", "./vitest.config.ts", "./scripts/**/*.ts", "./tests/**/*.ts"]
 }

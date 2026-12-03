@@ -1,49 +1,40 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import matter from 'gray-matter'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { generatedPageFile } from '../../app/utils/path'
 import { SEZIONI } from '../../app/utils/sezioni'
+import { readArticles, readPageFile } from '../../scripts/content-files'
 
-const NEWS = fileURLToPath(new URL('../../content/news', import.meta.url))
-const NEWS_PAGE = fileURLToPath(new URL('../../content/pages/news.yml', import.meta.url))
-const ABOUT_PAGE = fileURLToPath(new URL('../../content/pages/about.yml', import.meta.url))
 const OUTPUT = fileURLToPath(new URL('../../.output/public', import.meta.url))
 const STATIC_PAGES = ['/', '/news', '/about']
 const DEFAULT_SOCIAL_IMAGE = '/images/og-default.png'
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno',
   'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
 
-const articles = readdirSync(NEWS, 'utf-8')
-  .filter(file => file.endsWith('.md'))
-  .sort()
-  .map((file) => {
-    const { data } = matter(readFileSync(join(NEWS, file), 'utf-8'))
-    return {
-      path: `/news/${file.slice(0, -'.md'.length)}`,
-      title: String(data.title),
-      description: String(data.description),
-      date: String(data.date),
-      firma: String(data.firma),
-      sezione: SEZIONI.find(sezione => sezione.slug === data.sezione)?.label,
-      image: data.image as string | undefined,
-    }
-  })
+const articles = readArticles().map(({ path, data }) => ({
+  path,
+  title: String(data.title),
+  description: String(data.description),
+  date: String(data.date),
+  firma: String(data.firma),
+  sezione: SEZIONI.find(sezione => sezione.slug === data.sezione)?.label,
+  image: data.image as string | undefined,
+}))
 
 const ALL_PAGES = [...STATIC_PAGES, ...articles.map(a => a.path)]
 
-// gray-matter legge solo il frontmatter: i delimitatori servono a fargli leggere il YAML intero.
-const readYaml = (file: string) => matter(`---\n${readFileSync(file, 'utf-8')}\n---`).data
-const newsPage = readYaml(NEWS_PAGE) as { title: string, hero: { subheading: string } }
-const aboutPage = readYaml(ABOUT_PAGE) as { hero: { image: string } }
+const newsPage = readPageFile('news').data as { title: string, hero: { subheading: string } }
+const aboutPage = readPageFile('about').data as { hero: { image: string } }
 
 const read = (file: string) => readFileSync(join(OUTPUT, file), 'utf-8')
 const pageFile = generatedPageFile
+// The header and the footer of a generated page, with the name of the tag as the first group.
+const HEADER_OR_FOOTER = /<(header|footer)\b.*?<\/\1>/gs
 const blockOf = (path: string, tag: 'header' | 'footer') =>
-  read(pageFile(path)).match(new RegExp(`<${tag}\\b.*?</${tag}>`, 's'))?.[0] ?? ''
+  [...read(pageFile(path)).matchAll(HEADER_OR_FOOTER)].find(([, name]) => name === tag)?.[0] ?? ''
 // Menu e footer ripetono i nomi delle Sezioni: `bodyOf` li toglie e lascia il corpo della pagina.
-const bodyOf = (path: string) => read(pageFile(path)).replace(/<(header|footer)\b.*?<\/\1>/gs, '')
+const bodyOf = (path: string) => read(pageFile(path)).replace(HEADER_OR_FOOTER, '')
 
 const imagesOf = (path: string) => read(pageFile(path)).match(/<img\b[^>]*>/g) ?? []
 const attributeOf = (tag: string, name: string) =>
