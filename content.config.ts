@@ -7,7 +7,7 @@ export default defineContentConfig({
     pages: defineCollection({
       type: 'data',
       source: 'pages/*.yml',
-      // Il tipo di una collezione `data` richiede uno schema. È vuoto: i campi dei file restano in `meta` (vedi usePageData).
+      // The type of a `data` collection requires a schema. It is empty: the fields of the files stay in `meta` (see usePageData).
       schema: z.object({}),
     }),
     news: defineCollection({

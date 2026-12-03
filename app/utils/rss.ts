@@ -1,8 +1,8 @@
-// The RSS 2.0 feed of the Articoli. Pure, so it is unit-tested (tests/unit/rss.test.ts);
+// The RSS 2.0 feed of the articles. Pure, so it is unit-tested (tests/unit/rss.test.ts);
 // the route that serves it is server/routes/rss.xml.ts.
 import { articlePath, sortNewestFirst } from './articles'
 
-/** How many Articoli the feed lists, newest first. */
+/** How many articles the feed lists, newest first. */
 export const ARTICLES_IN_FEED = 20
 
 /** The address of the feed, from the site root. */
@@ -11,13 +11,13 @@ export const FEED_PATH = '/rss.xml'
 export interface FeedArticle {
   title: string
   description: string
-  /** What the page of the Articolo is looked up by, like `news/my-article`: its address without the first `/`. */
+  /** What the page of the article is looked up by, like `news/my-article`: its address without the first `/`. */
   stem: string
   /** `YYYY-MM-DD`, as in the frontmatter. */
   date: string
-  /** The Firma. */
+  /** The byline. */
   firma: string
-  /** The name of the Sezione for the reader, like `Attualità`. */
+  /** The name of the section for the reader, like `Attualità`. */
   sezione: string
 }
 
@@ -60,7 +60,7 @@ export function buildRss({ siteUrl, title, description, articles }: FeedOptions)
     `      <category>${escapeXml(article.sezione)}</category>`,
     '    </item>',
   ].join('\n'))
-  // The day of the newest Articolo and not the time of the build: the same Articoli give the same file.
+  // The day of the newest article and not the time of the build: the same articles give the same file.
   const lastBuildDate = listed[0] ? [`    <lastBuildDate>${rfc822(listed[0].date)}</lastBuildDate>`] : []
 
   return [

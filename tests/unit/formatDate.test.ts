@@ -4,24 +4,24 @@ import { formatDate } from '../../app/utils/formatDate'
 describe('formatDate', () => {
   afterEach(() => vi.unstubAllEnvs())
 
-  it('scrive in italiano una data valida', () => {
+  it('writes a valid date in Italian', () => {
     expect(formatDate('2026-03-31')).toBe('31 marzo 2026')
   })
 
-  it.each([undefined, null, ''])('non scrive nulla se la data manca (%j)', (missing) => {
+  it.each([undefined, null, ''])('writes nothing if the date is missing (%j)', (missing) => {
     expect(formatDate(missing)).toBe('')
   })
 
-  // La data di un Articolo è un giorno del calendario: non deve cambiare con il fuso di chi legge.
-  it.each(['America/New_York', 'Pacific/Auckland'])('scrive lo stesso giorno con il fuso %s', (zone) => {
+  // The date of an article is a calendar day: it must not change with the reader's time zone.
+  it.each(['America/New_York', 'Pacific/Auckland'])('writes the same day with the time zone %s', (zone) => {
     vi.stubEnv('TZ', zone)
     expect(formatDate('2026-03-31')).toBe('31 marzo 2026')
   })
 
-  // La testata mostra l'oggi di chi legge, quindi un momento (Date) si scrive nel suo fuso.
-  it('scrive anche il giorno della settimana, nel fuso di chi legge', () => {
+  // The header shows the reader's today, so a moment (Date) is written in their time zone.
+  it("writes the day of the week too, in the reader's time zone", () => {
     vi.stubEnv('TZ', 'Pacific/Auckland')
-    // In Nuova Zelanda è già il 26 quando in UTC è ancora il 25.
+    // In New Zealand it is already the 26th while in UTC it is still the 25th.
     expect(formatDate(new Date('2026-11-25T20:00:00Z'), { weekday: 'long' })).toBe('giovedì 26 novembre 2026')
   })
 })

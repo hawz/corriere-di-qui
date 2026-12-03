@@ -4,7 +4,7 @@ import { sectionName } from '../../app/utils/sections'
 import { SITE_NAME, TAGLINE } from '../../app/utils/newspaper'
 import { SATIRE_NOTICE } from '../../app/utils/satireNotice'
 
-// Generated during the build (see `nitro.prerender` in nuxt.config.ts): a new Articolo in content/news
+// Generated during the build (see `nitro.prerender` in nuxt.config.ts): a new article in content/news
 // appears in the feed with no code change.
 export default defineEventHandler(async (event) => {
   const { siteUrl } = useRuntimeConfig(event).public

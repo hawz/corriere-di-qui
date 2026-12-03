@@ -1,8 +1,8 @@
 import { defineConfig } from 'vitest/config'
 
-// Tre gruppi di test, in Node e senza runtime Nuxt:
-// `content` legge i file del repo; `unit` prova le funzioni di app/utils/ e di scripts/;
-// `site` legge il sito generato, quindi richiede `npm run generate`.
+// Three test groups, in Node and without the Nuxt runtime:
+// `content` reads the files of the repo; `unit` tests the functions of app/utils/ and scripts/;
+// `site` reads the generated site, so it needs `npm run generate`.
 export default defineConfig({
   test: {
     projects: [

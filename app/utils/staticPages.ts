@@ -1,4 +1,4 @@
-// The pages of the site that are not an Articolo, for the sitemap and `verify:deploy`.
+// The pages of the site that are not an article, for the sitemap and `verify:deploy`.
 // tests/site/ keeps its own list: it is what the generated site is checked against.
 // No imports: Node runs scripts/verify-deploy.ts with this file as it is.
 export const STATIC_PAGES = [

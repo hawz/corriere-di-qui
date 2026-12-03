@@ -16,42 +16,42 @@ const references = {
   bylines: newsroom.map(member => member.name),
 }
 
-// Il messaggio di errore porta il file e un problema per riga.
+// The error message carries the file and one problem per line.
 const expectNoProblems = (file: string, problems: string[]) =>
   expect(problems, `${file}\n  - ${problems.join('\n  - ')}`).toEqual([])
 
 const articles = articleFiles()
 
 describe('content/pages/about.yml', () => {
-  // Il dominio del giornale non ha record DNS, quindi nessun indirizzo su quel dominio riceve posta.
-  it('non ha il blocco dei contatti né un indirizzo email', () => {
+  // The domain of the newspaper has no DNS records, so no address on that domain receives mail.
+  it('has no contact block and no email address', () => {
     expect(about).not.toHaveProperty('contact')
     expect(aboutSource).not.toMatch(/[\w.+-]+@[\w-]+\.\w+/)
   })
 
-  it('ha un’immagine entro i limiti', () => {
+  it('has an image within the limits', () => {
     const problems = imageProblems(String(about.hero?.image ?? ''), PUBLIC)
     expectNoProblems('content/pages/about.yml', problems.map(problem => `hero.image: ${problem}`))
   })
 })
 
-describe('immagine predefinita per i social', () => {
-  it('è entro i limiti', () => {
+describe('default social image', () => {
+  it('is within the limits', () => {
     expectNoProblems('app/utils/images.ts', imageProblems(DEFAULT_SOCIAL_IMAGE, PUBLIC))
   })
 })
 
 describe('content/news', () => {
-  // Senza questo controllo, una cartella spostata farebbe passare il test senza controllare nulla.
-  it('contiene almeno un Articolo', () => {
+  // Without this check, a moved folder would make the test pass without checking anything.
+  it('has at least one article', () => {
     expect(articles).not.toEqual([])
   })
 
-  it('legge la Redazione da "Chi siamo"', () => {
+  it('reads the newsroom from "Chi siamo"', () => {
     expect(references.bylines).not.toEqual([])
   })
 
-  it.each(articles)('%s ha tutti i campi, con Sezione e Firma del giornale, e immagini entro i limiti', async (file) => {
+  it.each(articles)('%s has every field, with a section and a byline of the newspaper, and images within the limits', async (file) => {
     const { data, body } = readArticle(file)
     expectNoProblems(`content/news/${file}`,
       [...validateArticle(data, references), ...await validateBodyImages(body, PUBLIC)])

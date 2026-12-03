@@ -1,10 +1,10 @@
-<!-- The Firma and the date of an Articolo. Text size and margins come from the page; the default slot follows the date. -->
+<!-- The byline and the date of an article. Text size and margins come from the page; the default slot follows the date. -->
 <script setup lang="ts">
 import type { NewsCollectionItem } from '@nuxt/content'
 
 defineProps<{
   article: NewsCollectionItem
-  /** Classes for the Firma, where it stands out from the date. */
+  /** Classes for the byline, where it stands out from the date. */
   nameClass?: string
 }>()
 </script>

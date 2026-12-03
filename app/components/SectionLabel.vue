@@ -1,7 +1,7 @@
-<!-- The name of a Sezione, in its color. Margins come from the page. -->
+<!-- The name of a section, in its color. Margins come from the page. -->
 <script setup lang="ts">
 defineProps<{
-  /** The slug of the Sezione. */
+  /** The slug of the section. */
   section: string
 }>()
 </script>

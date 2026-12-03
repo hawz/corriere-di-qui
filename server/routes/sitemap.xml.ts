@@ -2,7 +2,7 @@ import { queryCollection } from '@nuxt/content/server'
 import { articlePath, sortNewestFirst } from '../../app/utils/articles'
 import { STATIC_PAGES } from '../../app/utils/staticPages'
 
-// Generata durante la build (vedi `nitro.prerender` in nuxt.config.ts).
+// Generated during the build (see `nitro.prerender` in nuxt.config.ts).
 export default defineEventHandler(async (event) => {
   const { siteUrl } = useRuntimeConfig(event).public
   const articles = sortNewestFirst(await queryCollection(event, 'news').all())

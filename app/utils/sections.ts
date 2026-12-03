@@ -1,7 +1,7 @@
 /**
- * Le Sezioni del giornale, nell'ordine in cui compaiono in menu, footer e filtro.
- * Lì si vedono solo quelle con almeno un Articolo.
- * Le classi del colore sono scritte per intero: Tailwind genera solo quelle che trova nei file.
+ * The sections of the newspaper, in the order they appear in menu, footer and filter.
+ * Only those with at least one article show there.
+ * The color classes are written in full: Tailwind generates only the ones it finds in the files.
  */
 export const SECTIONS = [
   { slug: 'attualita', label: 'Attualità', textClass: 'text-newsred', borderClass: 'border-newsred' },
@@ -9,19 +9,19 @@ export const SECTIONS = [
   { slug: 'opinioni', label: 'Opinioni', textClass: 'text-newsgreen', borderClass: 'border-newsgreen' },
 ]
 
-/** Le Sezioni che hanno almeno un Articolo, nell'ordine dell'elenco. */
+/** The sections that have at least one article, in the order of the list. */
 export function sectionsWithArticles(articles: { sezione?: string }[]) {
   return SECTIONS.filter(section => articles.some(article => article.sezione === section.slug))
 }
 
 const findSection = (slug: string | undefined) => SECTIONS.find(section => section.slug === slug)
 
-/** Il nome di una Sezione per chi legge; vuoto se non è nell'elenco. */
+/** The name of a section for the reader; empty if it is not in the list. */
 export function sectionName(slug: string | undefined): string {
   return findSection(slug)?.label ?? ''
 }
 
-/** La classe del colore di una Sezione; grigio se non è nell'elenco. */
+/** The color class of a section; grey if it is not in the list. */
 export function sectionTextClass(slug: string | undefined): string {
   return findSection(slug)?.textClass ?? 'text-muted'
 }

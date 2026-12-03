@@ -1,14 +1,14 @@
 {
-  // I file fuori dall'app, che il controllo di Nuxt non guarda: test, script e le configurazioni qui sotto.
-  // Un nuovo file TypeScript nella radice del repo va aggiunto a `include`.
+  // The files outside the app, which the Nuxt check does not look at: tests, scripts and the configs below.
+  // A new TypeScript file at the repo root must be added to `include`.
   "extends": "./.nuxt/tsconfig.node.json",
   "compilerOptions": {
-    // Node esegue gli script così come sono, quindi gli import hanno l'estensione `.ts`.
+    // Node runs the scripts as they are, so imports have the `.ts` extension.
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    // Il controllo salva qui il suo stato: senza, lo scriverebbe nella radice del repo.
+    // The check saves its state here: without it, it would write it at the repo root.
     "tsBuildInfoFile": "./node_modules/.cache/tsconfig.tools.tsbuildinfo",
-    // Solo Node: senza `lib`, uno script che usa `document` passerebbe il controllo.
+    // Node only: without `lib`, a script using `document` would pass the check.
     "lib": ["ESNext"],
     "types": ["node"]
   },

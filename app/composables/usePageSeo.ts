@@ -21,7 +21,7 @@ export const usePageSeo = ({
 
   const fullTitle = pageTitle(title, site.siteName)
   const metaDescription = description ?? site.description
-  // I social non garantiscono il WebP: per loro la CDN genera un JPEG largo 1200 px.
+  // Social networks do not guarantee WebP: for them the CDN generates a JPEG 1200 px wide.
   const socialImage = useImage()(image ?? site.defaultImage, { width: 1200, format: 'jpg' })
   const metaImage = socialImage.startsWith('http') ? socialImage : `${site.siteUrl}${socialImage}`
   const canonical = canonicalUrl(site.siteUrl, path)
@@ -47,7 +47,7 @@ export const usePageSeo = ({
     twitterImage: metaImage,
     // ...(site.twitterHandle && { twitterSite: site.twitterHandle }),
 
-    // Articolo (solo se type === 'article')
+    // Article (only if type === 'article')
     ...(type === 'article' && publishedAt && {
       articlePublishedTime: new Date(publishedAt).toISOString(),
     }),

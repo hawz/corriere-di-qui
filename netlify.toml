@@ -1,11 +1,11 @@
-# Questo file prevale sulle impostazioni di build del pannello di Netlify.
+# This file takes precedence over the build settings of the Netlify dashboard.
 [build]
-  command = "npm run generate" # esegue `nuxt generate`
-  # Su Netlify Nuxt scrive il sito in dist/, con il redirect che serve 404.html con stato 404.
+  command = "npm run generate" # runs `nuxt generate`
+  # On Netlify Nuxt writes the site to dist/, with the redirect that serves 404.html with status 404.
   publish = "dist"
 
 [build.environment]
-  # Deve restare uguale a .nvmrc: lo controlla `npm run test`.
+  # Must stay the same as .nvmrc: `npm run test` checks it.
   NODE_VERSION = "24.22.2"
 
 # Netlify serves a .xml file as application/xml: a feed reader (and the W3C validator) expects the type of the feed.

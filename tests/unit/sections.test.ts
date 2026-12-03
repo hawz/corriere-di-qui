@@ -4,20 +4,20 @@ import { sectionName, sectionsWithArticles, sectionTextClass } from '../../app/u
 const slugs = (articles: { sezione: string }[]) => sectionsWithArticles(articles).map(section => section.slug)
 
 describe('sectionsWithArticles', () => {
-  it('tiene solo le Sezioni con almeno un Articolo, nell’ordine dell’elenco', () => {
+  it('keeps only the sections with at least one article, in the order of the list', () => {
     expect(slugs([{ sezione: 'tech' }, { sezione: 'attualita' }, { sezione: 'tech' }])).toEqual(['attualita', 'tech'])
   })
 
-  it('fa comparire una Sezione con il suo primo Articolo', () => {
+  it('makes a section appear with its first article', () => {
     expect(slugs([{ sezione: 'opinioni' }])).toEqual(['opinioni'])
   })
 
-  it('senza Articoli non propone Sezioni', () => {
+  it('offers no section without articles', () => {
     expect(slugs([])).toEqual([])
   })
 })
 
-describe('looking a Sezione up by slug', () => {
+describe('looking a section up by slug', () => {
   it('gives its name and the class of its color', () => {
     expect([sectionName('tech'), sectionTextClass('tech')]).toEqual(['Tech', 'text-newsblue'])
   })

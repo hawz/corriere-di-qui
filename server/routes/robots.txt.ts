@@ -1,4 +1,4 @@
-// Generato durante la build (vedi `nitro.prerender` in nuxt.config.ts).
+// Generated during the build (see `nitro.prerender` in nuxt.config.ts).
 export default defineEventHandler((event) => {
   const { siteUrl } = useRuntimeConfig(event).public
 

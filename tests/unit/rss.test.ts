@@ -53,7 +53,7 @@ describe('buildRss', () => {
     expect(xml).toContain('<atom:link href="https://example.test/rss.xml" rel="self" type="application/rss+xml"/>')
   })
 
-  it('gives each Articolo its fields', () => {
+  it('gives each article its fields', () => {
     const xml = feed([article()])
     expect(valuesOf(xml, 'link')).toEqual(['https://example.test', 'https://example.test/news/un-titolo'])
     expect(xml).toContain('<title>Un titolo</title>')
@@ -63,14 +63,14 @@ describe('buildRss', () => {
     expect(xml).toContain('<category>Attualità</category>')
   })
 
-  it('identifies an Articolo by its stem, not by its address', () => {
+  it('identifies an article by its stem, not by its address', () => {
     const xml = feed([article()])
     expect(xml).toContain('<guid isPermaLink="false">news/un-titolo</guid>')
     const other = buildRss({ siteUrl: 'https://altro.test', title: 't', description: 'd', articles: [article()] })
     expect(valuesOf(other, 'guid')).toEqual(valuesOf(xml, 'guid'))
   })
 
-  it('escapes what comes from the Articoli', () => {
+  it('escapes what comes from the articles', () => {
     const xml = feed([article({ title: 'Tom & Jerry <vs> «Il Sindaco»', firma: 'D\'Alia' })])
     expect(xml).toContain('<title>Tom &amp; Jerry &lt;vs&gt; «Il Sindaco»</title>')
     expect(xml).toContain('<dc:creator>D&apos;Alia</dc:creator>')
@@ -91,7 +91,7 @@ describe('buildRss', () => {
     expect(feed(articles)).toBe(feed([...articles].reverse()))
   })
 
-  it(`lists at most ${ARTICLES_IN_FEED} Articoli, the newest`, () => {
+  it(`lists at most ${ARTICLES_IN_FEED} articles, the newest`, () => {
     const many = Array.from({ length: ARTICLES_IN_FEED + 5 }, (_, index) =>
       article({ stem: `news/a${index}`, date: `2026-01-${String(index + 1).padStart(2, '0')}` }))
     const guids = valuesOf(feed(many), 'guid')
@@ -100,12 +100,12 @@ describe('buildRss', () => {
     expect(guids).not.toContain('news/a0')
   })
 
-  it('has the day of the newest Articolo as lastBuildDate', () => {
+  it('has the day of the newest article as lastBuildDate', () => {
     const xml = feed([article({ date: '2026-01-01' }), article({ stem: 'news/b', date: '2026-04-02' })])
     expect(xml).toContain('<lastBuildDate>Thu, 02 Apr 2026 00:00:00 GMT</lastBuildDate>')
   })
 
-  it('is a valid feed without Articoli, with no lastBuildDate', () => {
+  it('is a valid feed without articles, with no lastBuildDate', () => {
     const xml = feed([])
     expect(xml).not.toContain('<item>')
     expect(xml).not.toContain('lastBuildDate')

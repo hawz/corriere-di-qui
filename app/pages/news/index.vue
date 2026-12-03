@@ -7,10 +7,10 @@ const page = await usePageData('pages/news')
 const articles = await useArticles()
 const sections = await useSectionsWithArticles()
 
-// Legge sempre dalla URL, non da un ref locale
+// Always read from the URL, not from a local ref
 const activeSection = computed(() => route.query[SECTION_PARAM] ?? null)
 
-// Aggiorna la URL quando si cambia Sezione
+// Updates the URL when the section changes
 function setSection(slug: string | null) {
   router.push({
     query: slug ? { [SECTION_PARAM]: slug } : {},
@@ -35,7 +35,7 @@ usePageSeo({
 <template>
   <div class="max-w-5xl mx-auto px-6 py-8">
 
-    <!-- Testata sezione -->
+    <!-- Section heading -->
     <div class="border-b-[3px] border-ink pb-4 mb-8">
       <h2 class="font-serif text-4xl font-black text-ink">{{ page?.title }}</h2>
       <p class="font-body italic text-muted text-sm mt-1">
@@ -43,7 +43,7 @@ usePageSeo({
       </p>
     </div>
 
-    <!-- Filtri per Sezione -->
+    <!-- Section filters -->
     <div class="flex gap-4 mb-8 flex-wrap">
       <button class="text-xs uppercase tracking-widest font-sans pb-0.5 transition-colors" :class="activeSection === null
         ? 'text-ink border-b-2 border-ink'
@@ -58,10 +58,10 @@ usePageSeo({
       </button>
     </div>
 
-    <!-- Articolo in evidenza -->
+    <!-- Featured article -->
     <div v-if="featured" class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8
             border-b border-rule pb-6 md:pb-8 mb-6 md:mb-8">
-      <!-- Il riquadro 4:3 taglia ai lati un'immagine orizzontale: `sizes` segue l'immagine, circa 1,4 volte il riquadro. -->
+      <!-- The 4:3 box crops a landscape image at the sides: `sizes` follows the image, about 1.4 times the box. -->
       <ArticleImage :article="featured" sizes="sm:140vw md:63vw lg:649px" zoom class="aspect-[4/3] bg-rule" />
       <div class="flex flex-col justify-center">
         <SectionLabel :section="featured.sezione" class="mb-2" />
@@ -78,10 +78,10 @@ usePageSeo({
       </div>
     </div>
 
-    <!-- Griglia articoli -->
+    <!-- Article grid -->
     <ArticleGrid :articles="rest" />
 
-    <!-- Nessun risultato -->
+    <!-- No results -->
     <div v-if="filtered.length === 0" class="text-center py-20 text-muted font-body italic">
       Nessun articolo trovato in questa sezione.
     </div>

@@ -12,16 +12,16 @@ usePageSeo({
 <template>
   <div v-if="page" class="max-w-5xl mx-auto px-6 py-10">
 
-    <!-- Testata -->
+    <!-- Page heading -->
     <div class="border-b-[3px] border-ink pb-4 mb-10 text-center">
       <h2 class="font-serif text-5xl font-black text-ink">{{ page.hero?.heading }}</h2>
     </div>
 
-    <!-- Hero immagine + bio -->
+    <!-- Hero image + bio -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10
             border-b border-rule pb-8 md:pb-10 mb-8 md:mb-10">
       <div v-if="page.hero?.image" class="md:col-span-1 aspect-[3/4] overflow-hidden bg-rule">
-        <!-- Il riquadro 3:4 taglia ai lati un'immagine orizzontale: `sizes` segue l'immagine, circa 2,4 volte il riquadro. -->
+        <!-- The 3:4 box crops a landscape image at the sides: `sizes` follows the image, about 2.4 times the box. -->
         <NuxtImg :src="page.hero.image" :alt="page.hero.heading" sizes="sm:230vw md:72vw lg:730px"
           class="w-full h-full object-cover" />
       </div>
@@ -53,7 +53,7 @@ usePageSeo({
       </div>
     </div>
 
-    <!-- Missione -->
+    <!-- Mission -->
     <div v-if="page.mission" class="text-center max-w-2xl mx-auto">
       <h3 class="font-serif text-2xl font-bold text-ink mb-4">
         {{ page.mission.heading }}

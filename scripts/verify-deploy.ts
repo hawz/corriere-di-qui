@@ -1,6 +1,6 @@
 // npm run verify:deploy -- <url>
-// Verifica un sito pubblicato (un'anteprima di Netlify o la produzione) confrontandolo con la build locale:
-// prima va eseguito `npm run generate` sullo stesso commit del sito. La resa delle immagini si guarda a occhio.
+// Verifies a published site (a Netlify preview or production) by comparing it with the local build:
+// run `npm run generate` first, on the same commit as the site. How the images look is checked by eye.
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,13 +13,13 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const BUILD = join(ROOT, '.output/public')
 const PUBLIC = join(ROOT, 'public')
 
-/** Si ferma subito, con un messaggio: manca qualcosa per cominciare. */
+/** Stops at once, with a message: something needed to start is missing. */
 function stop(message: string): never {
   console.error(message)
   process.exit(2)
 }
 
-/** L'indirizzo del sito da verificare. Un percorso verrebbe ignorato, quindi si rifiuta. */
+/** The address of the site to verify. A path would be ignored, so it is refused. */
 function readSiteUrl(argument = ''): string {
   const url = URL.canParse(argument) ? new URL(argument) : undefined
   if (!url || !/^https?:$/.test(url.protocol) || url.pathname !== '/' || url.search || url.hash) {
@@ -28,7 +28,7 @@ function readSiteUrl(argument = ''): string {
   return url.origin
 }
 
-/** Il contenuto di un file dentro `directory`, se c'è. */
+/** The content of a file inside `directory`, if it is there. */
 function readInside(directory: string, path: string): Buffer | undefined {
   const file = join(directory, path)
   if (relative(directory, file).split(sep)[0] === '..') return undefined
@@ -55,7 +55,7 @@ for (const { page, message } of problems) console.error(`✗ ${page}: ${message}
 console.log(`${problems.length ? '\n' : ''}Controllate ${checkedPages} pagine, ${imageAddresses} indirizzi di immagini e ${socialImages} immagini per i social.`)
 if (problems.length) {
   console.error(`Problemi: ${problems.length}.`)
-  // Senza `process.exit`: l'output ancora in coda verrebbe tagliato.
+  // No `process.exit`: the output still queued would be cut off.
   process.exitCode = 1
 }
 else {

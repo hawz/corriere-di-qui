@@ -1,4 +1,4 @@
-<!-- Le immagini nel testo di un Articolo. Sostituisce il ProseImg di MDC, che usa NuxtImg ma senza `sizes`. -->
+<!-- The images in the text of an article. Replaces the ProseImg of MDC, which uses NuxtImg but without `sizes`. -->
 <script setup lang="ts">
 const { src = '', alt = '', width = undefined, height = undefined } = defineProps<{
   src?: string

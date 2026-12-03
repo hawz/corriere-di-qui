@@ -18,11 +18,11 @@ usePageSeo({
 <template>
   <div class="max-w-5xl mx-auto px-4 md:px-6 py-6 md:py-8">
 
-    <!-- LEAD: articolo principale + sidebar -->
+    <!-- LEAD: main article + sidebar -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8
                 border-b border-rule pb-6 md:pb-8 mb-6 md:mb-8">
 
-      <!-- Articolo di apertura -->
+      <!-- Lead article -->
       <div class="md:col-span-2 md:border-r md:border-rule md:pr-8">
         <template v-if="lead">
           <SectionLabel :section="lead.sezione" />
@@ -44,7 +44,7 @@ usePageSeo({
         </template>
       </div>
 
-      <!-- Sidebar — scorre sotto su mobile, a destra su desktop -->
+      <!-- Sidebar: below on mobile, on the right on desktop -->
       <aside class="flex flex-col gap-4 md:gap-6
                     border-t border-rule pt-4 md:border-t-0 md:pt-0">
         <article v-for="art in sidebar" :key="art.id" class="border-b border-rule pb-4 last:border-0 last:pb-0">
@@ -63,10 +63,10 @@ usePageSeo({
       </aside>
     </div>
 
-    <!-- GRIGLIA 3 COLONNE → 1 su mobile, 2 su tablet, 3 su desktop -->
+    <!-- 3-COLUMN GRID → 1 on mobile, 2 on tablet, 3 on desktop -->
     <ArticleGrid :articles="grid" class="border-b border-rule pb-6 md:pb-8 mb-6 md:mb-8" />
 
-    <!-- Link archivio -->
+    <!-- Archive link -->
     <div class="text-center py-4">
       <NuxtLink to="/news" class="font-sans text-xs uppercase tracking-widest text-ink
                        border-b border-ink pb-0.5 hover:text-newsred

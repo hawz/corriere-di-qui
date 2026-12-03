@@ -1,4 +1,4 @@
-<!-- The image of an Articolo, cropped to fill its box. Proportions, background and margins of the box come from the page. -->
+<!-- The image of an article, cropped to fill its box. Proportions, background and margins of the box come from the page. -->
 <script setup lang="ts">
 import type { NewsCollectionItem } from '@nuxt/content'
 

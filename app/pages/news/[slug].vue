@@ -6,11 +6,11 @@ const { data: found } = await useAsyncData(`article-${route.params.slug}`, () =>
   queryCollection('news').where('stem', '=', stem).first()
 )
 
-// Un Articolo inesistente è un vero 404: la pagina la mostra app/error.vue.
+// An article that does not exist is a real 404: app/error.vue shows the page.
 if (!found.value) {
   throw createError({ statusCode: 404, statusMessage: 'Articolo non trovato', fatal: true })
 }
-// Dopo il controllo l'Articolo c'è, anche per il tipo.
+// After the check the article is there, for the type too.
 const article = computed(() => found.value!)
 
 const allArticles = await useArticles()
@@ -33,19 +33,19 @@ usePageSeo({
 <template>
   <div class="max-w-3xl mx-auto px-4 md:px-6 py-8 md:py-10">
 
-    <!-- Sezione + data -->
+    <!-- Section + date -->
     <div class="flex items-center gap-3 mb-4">
       <SectionLabel :section="article.sezione" />
       <span class="w-1 h-1 bg-rule rounded-full inline-block" />
       <span class="text-xs font-sans text-muted">{{ formatDate(article.date) }}</span>
     </div>
 
-    <!-- Titolo -->
+    <!-- Title -->
     <h1 class="font-serif text-3xl md:text-5xl font-black leading-tight text-ink mb-4">
       {{ article.title }}
     </h1>
 
-    <!-- Sottotitolo / descrizione -->
+    <!-- Subtitle / description -->
     <p class="font-body italic text-lg md:text-xl text-muted leading-relaxed mb-6">
       {{ article.description }}
     </p>
@@ -61,15 +61,15 @@ usePageSeo({
       </span>
     </ArticleByline>
 
-    <!-- Immagine hero -->
+    <!-- Hero image -->
     <ArticleImage :article="article" :sizes="ARTICLE_COLUMN_SIZES" class="aspect-[16/9] bg-rule mb-8" />
 
-    <!-- Corpo articolo -->
+    <!-- Article body -->
     <div class="prose-article">
       <ContentRenderer :value="article" />
     </div>
 
-    <!-- Navigazione articoli -->
+    <!-- Article navigation -->
     <div class="grid grid-cols-2 gap-6 border-t border-rule mt-12 pt-8">
       <NuxtLink v-if="prev" :to="articlePath(prev.stem)" class="group flex flex-col gap-1">
         <span class="text-xs font-sans uppercase tracking-widest text-muted">← Precedente</span>

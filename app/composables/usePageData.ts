@@ -1,6 +1,6 @@
 // composables/usePageData.ts
 
-/** I dati delle pagine in `content/pages/`, uno per file. */
+/** The data of the pages in `content/pages/`, one per file. */
 interface PageData {
   'pages/home': {
     subtagline?: string
@@ -23,7 +23,7 @@ export async function usePageData<Stem extends keyof PageData>(stem: Stem) {
   const { data } = await useAsyncData(`page-${stem}`, () =>
     queryCollection('pages').where('stem', '=', stem).first()
   )
-  // Lo schema della collezione `pages` è vuoto: i campi del file arrivano in `meta`, senza tipi.
-  // Il tipo qui sopra è una dichiarazione: nessuno controlla che il file la rispetti.
+  // The schema of the `pages` collection is empty: the fields of the file arrive in `meta`, untyped.
+  // The type above is a declaration: nothing checks that the file respects it.
   return computed(() => (data.value?.meta ?? null) as PageData[Stem] | null)
 }
