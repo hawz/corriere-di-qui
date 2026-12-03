@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { menuEntries, SECTION_PARAM, sectionPath } from '../../app/utils/navigation'
+import { menuEntries, sectionPath } from '../../app/utils/navigation'
 
 describe('sectionPath', () => {
   it('is /news filtered by the Sezione', () => {
     expect(sectionPath('tech')).toBe('/news?sezione=tech')
-  })
-
-  it('uses the parameter that /news reads', () => {
-    expect(SECTION_PARAM).toBe('sezione')
   })
 })
 

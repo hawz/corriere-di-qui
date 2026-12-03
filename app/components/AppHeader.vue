@@ -7,7 +7,7 @@ const currentPath = computed(() => withoutTrailingSlash(route.path))
 const currentSezione = computed(() => route.query[SECTION_PARAM])
 // RouterLink ignores the query, so on `/news` every Section link would be marked as the current page.
 // 'false' replaces `page` on the links of the other Sections.
-const ariaCurrent = (slug: string) => (currentSezione.value === slug ? 'page' : 'false')
+const ariaCurrent = ({ section }: MenuEntry) => (!section || currentSezione.value === section ? 'page' : 'false')
 // The entry the menus highlight: a Sezione by the filter of the address, any other page by its path.
 const isCurrent = ({ path, section }: MenuEntry) =>
   section ? currentSezione.value === section : currentPath.value === path
@@ -61,7 +61,7 @@ const entries = computed(() => menuEntries(sezioni.value))
         <DataDiOggi />
         <nav :key="String(montata)" class="flex gap-5">
           <NuxtLink v-for="entry in entries" :key="entry.path" :to="entry.path"
-            :aria-current-value="entry.section ? ariaCurrent(entry.section) : 'page'"
+            :aria-current-value="ariaCurrent(entry)"
             class="uppercase tracking-widest hover:text-newsred transition-colors"
             :class="{ 'text-newsred border-b border-newsred': isCurrent(entry) }">
             {{ entry.label }}
@@ -91,7 +91,7 @@ const entries = computed(() => menuEntries(sezioni.value))
     <!-- Menu mobile dropdown -->
     <nav v-if="menuOpen" class="md:hidden border-b border-rule bg-white">
       <NuxtLink v-for="entry in entries" :key="entry.path" :to="entry.path"
-        :aria-current-value="entry.section ? ariaCurrent(entry.section) : 'page'" class="block px-4 py-3 text-xs uppercase tracking-widest font-sans
+        :aria-current-value="ariaCurrent(entry)" class="block px-4 py-3 text-xs uppercase tracking-widest font-sans
                border-b border-rule last:border-b-0 text-ink hover:text-newsred hover:bg-gray-50 transition-colors"
         :class="{ 'text-newsred': isCurrent(entry) }" @click="menuOpen = false">
         {{ entry.label }}
