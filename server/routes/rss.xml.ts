@@ -1,6 +1,6 @@
 import { queryCollection } from '@nuxt/content/server'
 import { buildRss } from '../../app/utils/rss'
-import { sezioneLabel } from '../../app/utils/sezioni'
+import { sectionName } from '../../app/utils/sections'
 import { SITE_NAME, TAGLINE } from '../../app/utils/newspaper'
 import { SATIRE_NOTICE } from '../../app/utils/satireNotice'
 
@@ -18,6 +18,6 @@ export default defineEventHandler(async (event) => {
     siteUrl,
     title: SITE_NAME,
     description: `${TAGLINE} ${SATIRE_NOTICE}.`,
-    articles: articles.map(article => ({ ...article, sezione: sezioneLabel(article.sezione) })),
+    articles: articles.map(article => ({ ...article, sezione: sectionName(article.sezione) })),
   })
 })

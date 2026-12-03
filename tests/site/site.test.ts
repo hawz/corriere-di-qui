@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { generatedPageFile } from '../../app/utils/path'
-import { SEZIONI } from '../../app/utils/sezioni'
+import { SECTIONS } from '../../app/utils/sections'
 import { articleAddress, articleFiles, readArticle, readPageFile } from '../../scripts/content-files'
 
 const OUTPUT = fileURLToPath(new URL('../../.output/public', import.meta.url))
@@ -20,7 +20,7 @@ const articles = articleFiles().map((file) => {
     description: String(data.description),
     date: String(data.date),
     firma: String(data.firma),
-    sezione: SEZIONI.find(sezione => sezione.slug === data.sezione)?.label,
+    sezione: SECTIONS.find(section => section.slug === data.sezione)?.label,
     image: data.image as string | undefined,
   }
 })
@@ -64,7 +64,7 @@ const tagOf = (xml: string, tag: string) => unescapeXml(xml.match(new RegExp(`<$
 // Il numero di Articoli del feed è una regola del feed: qui è scritto per conto proprio.
 const ARTICLES_IN_FEED = 20
 
-const sezioniAttese = SEZIONI.filter(sezione => articles.some(article => article.sezione === sezione.label))
+const expectedSections = SECTIONS.filter(section => articles.some(article => article.sezione === section.label))
 
 describe('sito generato', () => {
   // L'indirizzo del sito si ricava da robots.txt: il test controlla che il resto usi lo stesso, senza ripeterlo.
@@ -165,7 +165,7 @@ describe('sito generato', () => {
   it.each(STATIC_PAGES)('menu e footer di %s propongono solo le Sezioni con almeno un Articolo', (path) => {
     for (const tag of ['header', 'footer'] as const) {
       const links = [...blockOf(path, tag).matchAll(/href="\/news\?sezione=([^"]+)"/g)].map(([, slug]) => slug)
-      expect(links, tag).toEqual(sezioniAttese.map(sezione => sezione.slug))
+      expect(links, tag).toEqual(expectedSections.map(section => section.slug))
     }
   })
 
@@ -177,7 +177,7 @@ describe('sito generato', () => {
   it('il filtro di /news propone solo le Sezioni con almeno un Articolo', () => {
     const buttons = [...bodyOf('/news').matchAll(/<button\b[^>]*>(.*?)<\/button>/gs)]
       .map(([, text]) => text?.replace(/<!--.*?-->/g, '').trim())
-    expect(buttons).toEqual(['Tutti', ...sezioniAttese.map(sezione => sezione.label)])
+    expect(buttons).toEqual(['Tutti', ...expectedSections.map(section => section.label)])
   })
 
   // La home ha posto per 7 Articoli diversi: apertura, tre nella colonna e tre nella griglia.
@@ -246,7 +246,7 @@ describe('sito generato', () => {
     }
   })
 
-  const immaginiSocial = [
+  const socialImages = [
     // Le pagine senza un'immagine propria usano quella predefinita.
     { path: '/', image: DEFAULT_SOCIAL_IMAGE },
     { path: '/news', image: DEFAULT_SOCIAL_IMAGE },
@@ -255,7 +255,7 @@ describe('sito generato', () => {
   ]
 
   // I social non garantiscono il WebP: per loro la CDN genera un JPEG.
-  it.each(immaginiSocial)('$path offre ai social un JPEG largo 1200 px, con un indirizzo assoluto', ({ path, image }) => {
+  it.each(socialImages)('$path offre ai social un JPEG largo 1200 px, con un indirizzo assoluto', ({ path, image }) => {
     const html = read(pageFile(path))
     for (const meta of ['property="og:image"', 'name="twitter:image"']) {
       const address = attributeOf(html.match(new RegExp(`<meta ${meta}[^>]*>`))?.[0] ?? '', 'content')

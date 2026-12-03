@@ -4,13 +4,13 @@ import type { MenuEntry } from '~/utils/navigation'
 const route = useRoute()
 // Netlify serves `/about` as `/about/`: without the slash the menu would not know the page it is on.
 const currentPath = computed(() => withoutTrailingSlash(route.path))
-const currentSezione = computed(() => route.query[SECTION_PARAM])
+const currentSection = computed(() => route.query[SECTION_PARAM])
 // RouterLink ignores the query, so on `/news` every Section link would be marked as the current page.
 // 'false' replaces `page` on the links of the other Sections.
-const ariaCurrent = ({ section }: MenuEntry) => (!section || currentSezione.value === section ? 'page' : 'false')
+const ariaCurrent = ({ section }: MenuEntry) => (!section || currentSection.value === section ? 'page' : 'false')
 // The entry the menus highlight: a Sezione by the filter of the address, any other page by its path.
 const isCurrent = ({ path, section }: MenuEntry) =>
-  section ? currentSezione.value === section : currentPath.value === path
+  section ? currentSection.value === section : currentPath.value === path
 const menuOpen = ref(false)
 
 // Chiude il menu al cambio di rotta
@@ -20,12 +20,12 @@ watch(() => route.path, () => { menuOpen.value = false })
 // Nuxt 4.7 lo fa appena è pronta la pagina. L'intestazione, che fa `await`, può idratarsi dopo: parte già dall'indirizzo vero,
 // e in produzione Vue non corregge le classi diverse dall'HTML, quindi la voce attiva del menu resta quella della build.
 // La `key` che cambia al montaggio ridisegna il menu.
-const montata = shallowRef(false)
-onMounted(() => { montata.value = true })
+const isMounted = shallowRef(false)
+onMounted(() => { isMounted.value = true })
 
 const page = await usePageData('pages/home')
-const sezioni = await useSezioniConArticoli()
-const entries = computed(() => menuEntries(sezioni.value))
+const sections = await useSectionsWithArticles()
+const entries = computed(() => menuEntries(sections.value))
 </script>
 
 <template>
@@ -58,8 +58,8 @@ const entries = computed(() => menuEntries(sezioni.value))
       <!-- Meta row desktop -->
       <div class="hidden md:flex justify-between items-center text-xs text-muted
                   border-t border-rule mt-2 pt-2 font-sans">
-        <DataDiOggi />
-        <nav :key="String(montata)" class="flex gap-5">
+        <TodayDate />
+        <nav :key="String(isMounted)" class="flex gap-5">
           <NuxtLink v-for="entry in entries" :key="entry.path" :to="entry.path"
             :aria-current-value="ariaCurrent(entry)"
             class="uppercase tracking-widest hover:text-newsred transition-colors"
@@ -72,7 +72,7 @@ const entries = computed(() => menuEntries(sezioni.value))
 
       <!-- Meta row mobile: data + hamburger -->
       <div class="flex md:hidden justify-between items-center border-t border-rule mt-2 pt-2">
-        <DataDiOggi class="text-xs text-muted font-sans" />
+        <TodayDate class="text-xs text-muted font-sans" />
         <button class="text-ink p-1" :aria-expanded="menuOpen" aria-label="Apri menu" @click="menuOpen = !menuOpen">
           <!-- Hamburger icon -->
           <svg v-if="!menuOpen" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"

@@ -6,7 +6,7 @@ export const usePageSeo = ({
   path,
   type = 'website',
   publishedAt,
-  firma,
+  byline,
 }: {
   title?: string
   description?: string
@@ -15,7 +15,7 @@ export const usePageSeo = ({
   path: string
   type?: 'website' | 'article'
   publishedAt?: string
-  firma?: string
+  byline?: string
 }) => {
   const site = useSiteConfig()
 
@@ -51,8 +51,8 @@ export const usePageSeo = ({
     ...(type === 'article' && publishedAt && {
       articlePublishedTime: new Date(publishedAt).toISOString(),
     }),
-    ...(type === 'article' && firma && {
-      articleAuthor: [firma],
+    ...(type === 'article' && byline && {
+      articleAuthor: [byline],
     }),
   })
 

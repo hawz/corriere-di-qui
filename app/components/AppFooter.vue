@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const page = await usePageData('pages/home')
-const sezioni = await useSezioniConArticoli()
-const entries = computed(() => menuEntries(sezioni.value))
+const sections = await useSectionsWithArticles()
+const entries = computed(() => menuEntries(sections.value))
 
 // L'HTML ha l'anno della build e il browser scrive quello di oggi: cambiano solo dopo capodanno.
 // `data-allow-mismatch` sul testo evita l'errore di idratazione, e Vue corregge l'anno.

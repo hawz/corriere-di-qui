@@ -13,36 +13,36 @@ const TEXT = REQUIRED.filter(field => field !== 'date')
 
 // I limiti sulle immagini originali: la Netlify Image CDN non gestisce ogni formato, e i file restano nel repo.
 // I formati ammessi: il tipo che si legge nel file e il nome per chi legge.
-const FORMATI = new Map([['jpg', 'JPEG'], ['png', 'PNG'], ['webp', 'WebP']])
-const MAX_LARGHEZZA = 2000
+const FORMATS = new Map([['jpg', 'JPEG'], ['png', 'PNG'], ['webp', 'WebP']])
+const MAX_WIDTH = 2000
 // 1 MB come lo conta il Finder: un milione di byte.
-const MAX_BYTE = 1_000_000
+const MAX_BYTES = 1_000_000
 
 /** Ciò con cui un Articolo va confrontato. */
-export interface Riferimenti {
+export interface References {
   publicDir: string
   /** Gli slug delle Sezioni. */
-  sezioni: string[]
+  sections: string[]
   /** I nomi della Redazione. */
-  firme: string[]
+  bylines: string[]
 }
 
 /** I problemi del frontmatter di un Articolo, uno per elemento. */
-export function validateArticle(data: Frontmatter, { publicDir, sezioni, firme }: Riferimenti): string[] {
+export function validateArticle(data: Frontmatter, { publicDir, sections, bylines }: References): string[] {
   const errors = REQUIRED.filter(field => !data[field]).map(field => `${field}: campo mancante`)
   errors.push(...TEXT.filter(field => data[field] && typeof data[field] !== 'string').map(field => `${field}: deve essere un testo`))
   // I controlli sul valore valgono solo per un testo: convertire una lista in testo la farebbe passare.
   const text = (field: string) => typeof data[field] === 'string' ? data[field] : ''
-  const [image, sezione, firma] = [text('image'), text('sezione'), text('firma')]
+  const [image, section, byline] = [text('image'), text('sezione'), text('firma')]
   if (data.date) {
     const problem = dateProblem(data.date)
     if (problem) errors.push(`date: ${problem}`)
   }
-  if (sezione && !sezioni.includes(sezione)) {
-    errors.push(`sezione: "${sezione}" non è nell’elenco delle Sezioni (${sezioni.join(', ')})`)
+  if (section && !sections.includes(section)) {
+    errors.push(`sezione: "${section}" non è nell’elenco delle Sezioni (${sections.join(', ')})`)
   }
-  if (firma && !firme.includes(firma)) {
-    errors.push(`firma: "${firma}" non fa parte della Redazione in content/pages/about.yml (${firme.join(', ')})`)
+  if (byline && !bylines.includes(byline)) {
+    errors.push(`firma: "${byline}" non fa parte della Redazione in content/pages/about.yml (${bylines.join(', ')})`)
   }
   if (image) errors.push(...imageProblems(image, publicDir).map(problem => `image: ${problem}`))
   return errors
@@ -90,18 +90,18 @@ export function imageProblems(image: string, publicDir: string): string[] {
   if (relative(publicDir, path).split(sep)[0] === '..') return [`il percorso ${image} esce da public/`]
   const stats = statSync(path, { throwIfNoEntry: false })
   if (!stats?.isFile()) return [`il file public${image} non esiste`]
-  const weight = stats.size > MAX_BYTE
-    ? [`pesa ${Math.ceil(stats.size / 1000)} KB: il massimo è ${MAX_BYTE / 1000} KB`]
+  const weight = stats.size > MAX_BYTES
+    ? [`pesa ${Math.ceil(stats.size / 1000)} KB: il massimo è ${MAX_BYTES / 1000} KB`]
     : []
   return [...weight, ...formatAndWidthProblems(readFileSync(path))].map(problem => `il file public${image} ${problem}`)
 }
 
 // Formato e larghezza si leggono dal contenuto del file: il nome e l’estensione non contano.
 function formatAndWidthProblems(file: Buffer): string[] {
-  const ammessi = `sono ammessi ${new Intl.ListFormat('it').format(FORMATI.values())}`
+  const allowed = `sono ammessi ${new Intl.ListFormat('it').format(FORMATS.values())}`
   const image = readImageFile(file)
-  if (!image) return [`non è un’immagine riconosciuta: ${ammessi}`]
-  const { format = '', width: larghezza } = image
-  if (!FORMATI.has(format)) return [`è un file ${format.toUpperCase()}: ${ammessi}`]
-  return larghezza > MAX_LARGHEZZA ? [`è largo ${larghezza} px: il massimo è ${MAX_LARGHEZZA} px`] : []
+  if (!image) return [`non è un’immagine riconosciuta: ${allowed}`]
+  const { format = '', width } = image
+  if (!FORMATS.has(format)) return [`è un file ${format.toUpperCase()}: ${allowed}`]
+  return width > MAX_WIDTH ? [`è largo ${width} px: il massimo è ${MAX_WIDTH} px`] : []
 }
