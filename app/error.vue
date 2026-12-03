@@ -8,7 +8,7 @@ const title = computed(() => props.error.statusCode === 404 ? 'Pagina non trovat
 const { siteName } = useSiteConfig()
 
 useSeoMeta({
-  title: () => `${title.value} — ${siteName}`,
+  title: () => pageTitle(title.value, siteName),
   robots: 'noindex',
 })
 </script>

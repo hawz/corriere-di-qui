@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sezioniConArticoli } from '../../app/utils/sezioni'
+import { sezioneLabel, sezioneTextClass, sezioniConArticoli } from '../../app/utils/sezioni'
 
 const slugs = (articoli: { sezione: string }[]) => sezioniConArticoli(articoli).map(sezione => sezione.slug)
 
@@ -14,5 +14,15 @@ describe('sezioniConArticoli', () => {
 
   it('senza Articoli non propone Sezioni', () => {
     expect(slugs([])).toEqual([])
+  })
+})
+
+describe('looking a Sezione up by slug', () => {
+  it('gives its name and the class of its color', () => {
+    expect([sezioneLabel('tech'), sezioneTextClass('tech')]).toEqual(['Tech', 'text-newsblue'])
+  })
+
+  it.each(['sconosciuta', undefined])('gives no name and grey for a slug that is not in the list (%j)', (slug) => {
+    expect([sezioneLabel(slug), sezioneTextClass(slug)]).toEqual(['', 'text-muted'])
   })
 })

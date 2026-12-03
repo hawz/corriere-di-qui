@@ -1,13 +1,11 @@
 <script setup lang="ts">
 const page = await usePageData('pages/about')
 
-const site = useSiteConfig()
-
 usePageSeo({
   title: page.value?.title ?? 'Chi siamo',
   description: page.value?.bio?.paragraphs?.[0],
   image: page.value?.hero?.image,
-  url: `${site.siteUrl}/about`,
+  path: '/about',
 })
 </script>
 

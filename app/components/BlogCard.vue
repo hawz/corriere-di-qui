@@ -10,7 +10,7 @@ defineProps<{
 <template>
   <article class="flex flex-col gap-2">
     <!-- Immagine -->
-    <NuxtLink :to="`/news/${article.stem?.split('/').pop()}`">
+    <NuxtLink :to="articlePath(article.stem)">
       <div class="overflow-hidden bg-gray-100 aspect-[16/9] rounded-sm">
         <NuxtImg v-if="article.image" :src="article.image" :alt="article.title" sizes="sm:100vw md:304px"
           class="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
@@ -25,7 +25,7 @@ defineProps<{
     </span>
 
     <!-- Titolo -->
-    <NuxtLink :to="`/news/${article.stem?.split('/').pop()}`">
+    <NuxtLink :to="articlePath(article.stem)">
       <h3 class="font-serif font-bold leading-tight text-ink hover:text-newsred transition-colors"
         :class="large ? 'text-2xl' : 'text-base'">
         {{ article.title }}

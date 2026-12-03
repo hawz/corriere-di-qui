@@ -1,16 +1,15 @@
 import { queryCollection } from '@nuxt/content/server'
+import { articlePath, sortNewestFirst } from '../../app/utils/articles'
+import { STATIC_PAGES } from '../../app/utils/staticPages'
 
 // Generata durante la build (vedi `nitro.prerender` in nuxt.config.ts).
 export default defineEventHandler(async (event) => {
   const { siteUrl } = useRuntimeConfig(event).public
-  const articles = await queryCollection(event, 'news').order('date', 'DESC').all()
+  const articles = sortNewestFirst(await queryCollection(event, 'news').all())
 
   const urls = [
-    { path: '/', priority: '1.0' },
-    { path: '/news', priority: '0.9' },
-    { path: '/about', priority: '0.7' },
-    // `stem` è ciò con cui la pagina dell'Articolo lo cerca, quindi è il suo indirizzo.
-    ...articles.map(article => ({ path: `/${article.stem}`, priority: '0.8', lastmod: article.date })),
+    ...STATIC_PAGES.map(({ path, sitemapPriority }) => ({ path, priority: sitemapPriority })),
+    ...articles.map(article => ({ path: articlePath(article.stem), priority: '0.8', lastmod: article.date })),
   ]
 
   setHeader(event, 'Content-Type', 'application/xml')

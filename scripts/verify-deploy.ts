@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { generatedPageFile } from '../app/utils/path.ts'
+import { STATIC_PAGES } from '../app/utils/staticPages.ts'
 import { verifyDeploy } from './verify-deploy/verify.ts'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -40,7 +41,7 @@ const articles = readdirSync(join(ROOT, 'content/news'))
   .filter(file => file.endsWith('.md'))
   .sort()
   .map(file => `/news/${file.slice(0, -'.md'.length)}`)
-const pages = ['/', '/news', '/about', ...articles]
+const pages = [...STATIC_PAGES.map(page => page.path), ...articles]
 
 console.log(`Verifico ${siteUrl} con la build locale in .output/public\n`)
 

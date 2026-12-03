@@ -1,5 +1,6 @@
 // The RSS 2.0 feed of the Articoli. Pure, so it is unit-tested (tests/unit/rss.test.ts);
 // the route that serves it is server/routes/rss.xml.ts.
+import { articlePath, sortNewestFirst } from './articles'
 
 /** How many Articoli the feed lists, newest first. */
 export const ARTICLES_IN_FEED = 20
@@ -45,17 +46,12 @@ export function rfc822(day: string): string {
   return new Date(`${day}T00:00:00Z`).toUTCString()
 }
 
-/** Newest first; on the same day by `stem`, so that the same Articoli always give the same file. */
-function newestFirst(a: FeedArticle, b: FeedArticle): number {
-  return b.date.localeCompare(a.date) || a.stem.localeCompare(b.stem)
-}
-
 export function buildRss({ siteUrl, title, description, articles }: FeedOptions): string {
-  const listed = [...articles].sort(newestFirst).slice(0, ARTICLES_IN_FEED)
+  const listed = sortNewestFirst(articles).slice(0, ARTICLES_IN_FEED)
   const items = listed.map(article => [
     '    <item>',
     `      <title>${escapeXml(article.title)}</title>`,
-    `      <link>${escapeXml(`${siteUrl}/${article.stem}`)}</link>`,
+    `      <link>${escapeXml(`${siteUrl}${articlePath(article.stem)}`)}</link>`,
     `      <description>${escapeXml(article.description)}</description>`,
     `      <pubDate>${rfc822(article.date)}</pubDate>`,
     // The stem, not the address: it does not change with the domain or with the form of the address.
