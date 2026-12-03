@@ -8,12 +8,12 @@ const articles = await useArticles()
 const sezioni = await useSezioniConArticoli()
 
 // Legge sempre dalla URL, non da un ref locale
-const activeSezione = computed(() => route.query.sezione ?? null)
+const activeSezione = computed(() => route.query[SECTION_PARAM] ?? null)
 
 // Aggiorna la URL quando si cambia Sezione
 function setSezione(slug: string | null) {
   router.push({
-    query: slug ? { sezione: slug } : {},
+    query: slug ? { [SECTION_PARAM]: slug } : {},
   })
 }
 

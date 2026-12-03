@@ -9,7 +9,6 @@ import { SEZIONI } from '../../app/utils/sezioni'
 const NEWS = fileURLToPath(new URL('../../content/news', import.meta.url))
 const NEWS_PAGE = fileURLToPath(new URL('../../content/pages/news.yml', import.meta.url))
 const ABOUT_PAGE = fileURLToPath(new URL('../../content/pages/about.yml', import.meta.url))
-const HOME_PAGE = fileURLToPath(new URL('../../content/pages/home.yml', import.meta.url))
 const OUTPUT = fileURLToPath(new URL('../../.output/public', import.meta.url))
 const STATIC_PAGES = ['/', '/news', '/about']
 const DEFAULT_SOCIAL_IMAGE = '/images/og-default.png'
@@ -38,7 +37,6 @@ const ALL_PAGES = [...STATIC_PAGES, ...articles.map(a => a.path)]
 const readYaml = (file: string) => matter(`---\n${readFileSync(file, 'utf-8')}\n---`).data
 const newsPage = readYaml(NEWS_PAGE) as { title: string, hero: { subheading: string } }
 const aboutPage = readYaml(ABOUT_PAGE) as { hero: { image: string } }
-const homePage = readYaml(HOME_PAGE) as { masthead: string, tagline: string }
 
 const read = (file: string) => readFileSync(join(OUTPUT, file), 'utf-8')
 const pageFile = generatedPageFile
@@ -299,11 +297,12 @@ describe('sito generato', () => {
     const expectedArticles = () =>
       [...articles].sort((a, b) => b.date.localeCompare(a.date) || a.path.localeCompare(b.path)).slice(0, ARTICLES_IN_FEED)
 
-    it('ha il titolo e la descrizione del canale da home.yml, con l’avvertenza di satira', () => {
+    it('ha il titolo del giornale e, come descrizione, il motto con l’avvertenza di satira', () => {
       const channel = feed.replace(/<item>.*<\/item>/s, '')
-      expect(tagOf(channel, 'title')).toBe(homePage.masthead)
+      expect(tagOf(channel, 'title')).toBe('Il Corriere di Qui')
       expect(tagOf(channel, 'link')).toBe(siteUrl)
-      expect(tagOf(channel, 'description')).toBe(`${homePage.tagline} Giornale satirico: fatti, nomi e firme sono inventati.`)
+      expect(tagOf(channel, 'description')).toBe(
+        'Tutte le notizie che contano. E anche quelle che non contano. Giornale satirico: fatti, nomi e firme sono inventati.')
       expect(tagOf(channel, 'language')).toBe('it')
     })
 

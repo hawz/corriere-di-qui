@@ -1,11 +1,16 @@
 <script setup lang="ts">
+import type { MenuEntry } from '~/utils/navigation'
+
 const route = useRoute()
 // Netlify serves `/about` as `/about/`: without the slash the menu would not know the page it is on.
 const currentPath = computed(() => withoutTrailingSlash(route.path))
-const currentSezione = computed(() => route.query.sezione)
+const currentSezione = computed(() => route.query[SECTION_PARAM])
 // RouterLink ignores the query, so on `/news` every Section link would be marked as the current page.
 // 'false' replaces `page` on the links of the other Sections.
-const ariaCurrent = (slug: string) => (currentSezione.value === slug ? 'page' : 'false')
+const ariaCurrent = ({ section }: MenuEntry) => (!section || currentSezione.value === section ? 'page' : 'false')
+// The entry the menus highlight: a Sezione by the filter of the address, any other page by its path.
+const isCurrent = ({ path, section }: MenuEntry) =>
+  section ? currentSezione.value === section : currentPath.value === path
 const menuOpen = ref(false)
 
 // Chiude il menu al cambio di rotta
@@ -20,6 +25,7 @@ onMounted(() => { montata.value = true })
 
 const page = await usePageData('pages/home')
 const sezioni = await useSezioniConArticoli()
+const entries = computed(() => menuEntries(sezioni.value))
 </script>
 
 <template>
@@ -28,12 +34,12 @@ const sezioni = await useSezioniConArticoli()
     <div class="bg-newsred text-white text-xs font-sans font-medium tracking-widest overflow-hidden">
       <div class="ticker-wrap py-1">
         <div class="ticker-content flex gap-8 whitespace-nowrap">
-          <span v-for="(item, i) in page?.ticker" :key="i" class="flex items-center gap-3">
-            <span class="opacity-60">■</span>{{ item }}
-          </span>
-          <span v-for="(item, i) in page?.ticker" :key="'b' + i" class="flex items-center gap-3">
-            <span class="opacity-60">■</span>{{ item }}
-          </span>
+          <!-- Twice: the animation scrolls by half, so the second copy takes the place of the first. -->
+          <template v-for="copy in 2" :key="copy">
+            <span v-for="(item, i) in page?.ticker" :key="i" class="flex items-center gap-3">
+              <span class="opacity-60">■</span>{{ item }}
+            </span>
+          </template>
         </div>
       </div>
     </div>
@@ -42,11 +48,11 @@ const sezioni = await useSezioniConArticoli()
     <div class="border-b-[3px] border-ink px-4 md:px-6 py-3 text-center">
       <NuxtLink to="/">
         <h1 class="font-serif text-3xl md:text-5xl font-black tracking-tight leading-none text-ink">
-          {{ page?.masthead ?? 'Il Corriere di Qui' }}
+          {{ SITE_NAME }}
         </h1>
       </NuxtLink>
       <p class="font-body italic text-xs md:text-sm text-newsred mt-1">
-        {{ page?.tagline }}
+        {{ TAGLINE }}
       </p>
 
       <!-- Meta row desktop -->
@@ -54,18 +60,11 @@ const sezioni = await useSezioniConArticoli()
                   border-t border-rule mt-2 pt-2 font-sans">
         <DataDiOggi />
         <nav :key="String(montata)" class="flex gap-5">
-          <NuxtLink to="/" class="uppercase tracking-widest hover:text-newsred transition-colors"
-            :class="{ 'text-newsred border-b border-newsred': currentPath === '/' }">
-            Prima Pagina
-          </NuxtLink>
-          <NuxtLink v-for="sezione in sezioni" :key="sezione.slug" :to="`/news?sezione=${sezione.slug}`"
-            :aria-current-value="ariaCurrent(sezione.slug)" class="uppercase tracking-widest hover:text-newsred transition-colors"
-            :class="{ 'text-newsred border-b border-newsred': currentSezione === sezione.slug }">
-            {{ sezione.label }}
-          </NuxtLink>
-          <NuxtLink to="/about" class="uppercase tracking-widest hover:text-newsred transition-colors"
-            :class="{ 'text-newsred border-b border-newsred': currentPath === '/about' }">
-            Chi siamo
+          <NuxtLink v-for="entry in entries" :key="entry.path" :to="entry.path"
+            :aria-current-value="ariaCurrent(entry)"
+            class="uppercase tracking-widest hover:text-newsred transition-colors"
+            :class="{ 'text-newsred border-b border-newsred': isCurrent(entry) }">
+            {{ entry.label }}
           </NuxtLink>
         </nav>
         <span>{{ page?.subtagline }}</span>
@@ -91,20 +90,11 @@ const sezioni = await useSezioniConArticoli()
 
     <!-- Menu mobile dropdown -->
     <nav v-if="menuOpen" class="md:hidden border-b border-rule bg-white">
-      <NuxtLink to="/" class="block px-4 py-3 text-xs uppercase tracking-widest font-sans
-               border-b border-rule text-ink hover:text-newsred hover:bg-gray-50 transition-colors"
-        :class="{ 'text-newsred': currentPath === '/' }" @click="menuOpen = false">
-        Prima Pagina
-      </NuxtLink>
-      <NuxtLink v-for="sezione in sezioni" :key="sezione.slug" :to="`/news?sezione=${sezione.slug}`" :aria-current-value="ariaCurrent(sezione.slug)" class="block px-4 py-3 text-xs uppercase tracking-widest font-sans
-               border-b border-rule text-ink hover:text-newsred hover:bg-gray-50 transition-colors"
-        :class="{ 'text-newsred': currentSezione === sezione.slug }" @click="menuOpen = false">
-        {{ sezione.label }}
-      </NuxtLink>
-      <NuxtLink to="/about" class="block px-4 py-3 text-xs uppercase tracking-widest font-sans
-               text-ink hover:text-newsred hover:bg-gray-50 transition-colors"
-        :class="{ 'text-newsred': currentPath === '/about' }" @click="menuOpen = false">
-        Chi siamo
+      <NuxtLink v-for="entry in entries" :key="entry.path" :to="entry.path"
+        :aria-current-value="ariaCurrent(entry)" class="block px-4 py-3 text-xs uppercase tracking-widest font-sans
+               border-b border-rule last:border-b-0 text-ink hover:text-newsred hover:bg-gray-50 transition-colors"
+        :class="{ 'text-newsred': isCurrent(entry) }" @click="menuOpen = false">
+        {{ entry.label }}
       </NuxtLink>
     </nav>
   </header>
