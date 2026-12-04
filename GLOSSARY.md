@@ -28,6 +28,10 @@ Nel codice: `newsroom`
 Il luogo senza nome in cui sono ambientati gli **Articoli**.
 Nel codice: `city`
 
+**Inserzione**:
+L'annuncio finto di un'attività inventata della **Città**. Non è un **Articolo** e non è pubblicità pagata.
+Nel codice: `classified`
+
 **Oroscopo**:
 Il riquadro della home con un segno zodiacale e una previsione pescati a caso. Non è un **Articolo**.
 Nel codice: `horoscope`

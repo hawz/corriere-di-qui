@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { imageProblems, validateArticle, validateBodyImages, validateHoroscope } from './validators'
+import { imageProblems, validateArticle, validateBodyImages, validateClassifieds, validateHoroscope } from './validators'
 
 // A fake public/ and two fake lists: the tests do not depend on the real images, sections and bylines of the newspaper.
 const references = {
@@ -262,5 +262,52 @@ describe('validateHoroscope', () => {
   it('accepts a prediction of 200 characters and rejects one more', () => {
     expect(withPredictions(['è'.repeat(200)])).toEqual([])
     expect(withPredictions(['è'.repeat(201)])).toEqual(['previsioni: la voce 1 è lunga 201 caratteri: il massimo è 200'])
+  })
+})
+
+describe('validateClassifieds', () => {
+  const entry = (index: number) => ({ nome: `Ditta ${index}`, slogan: 'Slogan.', immagine: '/images/foto.png' })
+  const ten = Array.from({ length: 10 }, (_, index) => entry(index + 1))
+  const validate = (inserzioni: unknown) => validateClassifieds({ inserzioni }, references.publicDir)
+  // The first of ten valid entries, with some fields replaced.
+  const withFirst = (fields: Record<string, unknown>) => validate([{ ...ten[0], ...fields }, ...ten.slice(1)])
+
+  it('accepts ten classifieds', () => {
+    expect(validate(ten)).toEqual([])
+  })
+
+  it('reports the missing list', () => {
+    expect(validateClassifieds({}, references.publicDir)).toEqual(['inserzioni: campo mancante'])
+  })
+
+  it('rejects a text in place of the list', () => {
+    expect(validate('Ditta')).toEqual(['inserzioni: deve essere una lista'])
+  })
+
+  it('rejects nine classifieds', () => {
+    expect(validate(ten.slice(1))).toEqual(['inserzioni: devono essere almeno 10, sono 9'])
+  })
+
+  it('reports an entry without fields', () => {
+    expect(validate([null, ...ten.slice(1)])).toEqual([
+      'inserzioni: voce 1, nome: deve essere un testo non vuoto',
+      'inserzioni: voce 1, slogan: deve essere un testo non vuoto',
+      'inserzioni: voce 1, immagine: deve essere un testo non vuoto',
+    ])
+  })
+
+  it.each([['nome', 40], ['slogan', 90]])('accepts a %s of %i characters and rejects one more', (field, max) => {
+    expect(withFirst({ [field]: 'è'.repeat(max) })).toEqual([])
+    expect(withFirst({ [field]: 'è'.repeat(max + 1) }))
+      .toEqual([`inserzioni: voce 1, ${field}: è lungo ${max + 1} caratteri: il massimo è ${max}`])
+  })
+
+  it('rejects a repeated name', () => {
+    expect(withFirst({ nome: 'Ditta 2' })).toEqual(['inserzioni: il nome "Ditta 2" è ripetuto'])
+  })
+
+  it('checks the image as the other images of the site', () => {
+    expect(withFirst({ immagine: '/images/manca.png' }))
+      .toEqual(['inserzioni: voce 1, immagine: il file public/images/manca.png non esiste'])
   })
 })

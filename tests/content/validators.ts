@@ -133,3 +133,32 @@ function listProblems(data: Frontmatter, field: string, maxLength = Infinity): s
       : []
   })
 }
+
+const MIN_CLASSIFIEDS = 10
+// A classified has to fit in the smallest of its places on the page.
+const CLASSIFIED_LIMITS = [['nome', 40], ['slogan', 90], ['immagine', Infinity]] as const
+
+/** The problems of content/pages/inserzioni.yml, one per item. */
+export function validateClassifieds(data: Frontmatter, publicDir: string): string[] {
+  if (!('inserzioni' in data)) return ['inserzioni: campo mancante']
+  const list = data.inserzioni ?? []
+  if (!Array.isArray(list)) return ['inserzioni: deve essere una lista']
+  const count = list.length < MIN_CLASSIFIEDS
+    ? [`inserzioni: devono essere almeno ${MIN_CLASSIFIEDS}, sono ${list.length}`]
+    : []
+  const names = list.map((entry: Frontmatter | null) => entry?.nome)
+  return [...count, ...list.flatMap((entry: Frontmatter | null, index) => {
+    const problems = CLASSIFIED_LIMITS.flatMap(([field, maxLength]) => {
+      const value = entry?.[field]
+      const where = `inserzioni: voce ${index + 1}, ${field}:`
+      if (typeof value !== 'string' || !value.trim()) return [`${where} deve essere un testo non vuoto`]
+      const { length } = [...value]
+      if (length > maxLength) return [`${where} è lungo ${length} caratteri: il massimo è ${maxLength}`]
+      return field === 'immagine' ? imageProblems(value, publicDir).map(problem => `${where} ${problem}`) : []
+    })
+    const name = names[index]
+    if (typeof name === 'string' && names.indexOf(name) < index) problems.push(`inserzioni: il nome "${name}" è ripetuto`)
+    return problems
+  })]
+}
+
