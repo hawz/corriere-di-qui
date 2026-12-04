@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_SOCIAL_IMAGE } from '../../app/utils/images'
 import { SECTIONS } from '../../app/utils/sections'
 import { articleFiles, readArticle, readPageFile } from '../../scripts/content-files'
-import { imageProblems, validateArticle, validateBodyImages, validateHoroscope } from './validators'
+import { imageProblems, validateArticle, validateBodyImages, validateClassifieds, validateHoroscope } from './validators'
 
 const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url))
 
@@ -38,6 +38,12 @@ describe('content/pages/about.yml', () => {
 describe('content/pages/oroscopo.yml', () => {
   it('has twelve signs and predictions within the limits', () => {
     expectNoProblems('content/pages/oroscopo.yml', validateHoroscope(readPageFile('oroscopo').data))
+  })
+})
+
+describe('content/pages/inserzioni.yml', () => {
+  it('has at least ten classifieds within the limits', () => {
+    expectNoProblems('content/pages/inserzioni.yml', validateClassifieds(readPageFile('inserzioni').data, PUBLIC))
   })
 })
 
