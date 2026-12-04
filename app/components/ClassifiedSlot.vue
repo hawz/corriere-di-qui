@@ -6,37 +6,43 @@ import type { ClassifiedPosition } from '~/utils/classifieds'
 
 const props = defineProps<{ position: ClassifiedPosition }>()
 
-// The texts are clamped inside fixed heights: with the limits of validateClassifieds no text is cut.
+// The image fills the frame edge to edge: the left side in ears and strips, the top in boxes. The texts are clamped
+// inside fixed heights: today's classifieds fit whole at every width, a text at the limits of validateClassifieds may
+// be cut on the narrowest frames.
 const SHAPES = {
   ear: {
     root: 'w-60',
-    frame: 'h-[84px] items-center gap-2 px-2',
-    image: 'w-11 h-11',
-    textColumn: '',
+    frame: 'h-[84px]',
+    // As wide as the frame is high inside its border.
+    image: 'w-[76px]',
+    // Left aligned explicitly: the masthead around the ears centres its text.
+    textColumn: 'flex-1 px-2 text-left',
     label: 'text-[7px] leading-[10px]',
     name: 'text-xs leading-[14px]',
-    slogan: 'text-[9.5px] leading-3',
+    slogan: 'text-[9.5px] leading-3 line-clamp-3',
     // A square crops a 4:3 image at the sides: the widths are 4/3 of the side.
-    sizes: '59px',
+    sizes: '102px',
   },
   strip: {
     root: '',
-    frame: 'h-32 items-center justify-center gap-3 md:gap-4 px-3',
-    image: 'w-20 h-20',
-    textColumn: '',
+    frame: 'h-32',
+    // Cropped on a phone, to leave room for the text: square, narrower on the smallest ones; whole from a tablet.
+    image: 'w-24 min-[360px]:w-[120px] sm:w-40',
+    textColumn: 'flex-1 px-2 sm:px-3 md:px-4 text-left',
     label: 'text-[9px] leading-3',
     name: 'text-base md:text-lg leading-5',
-    slogan: 'text-xs md:text-[13px] leading-4',
-    sizes: '107px',
+    slogan: 'text-xs md:text-[13px] leading-4 line-clamp-4',
+    sizes: '160px',
   },
   box: {
     root: '',
-    frame: 'h-full flex-col justify-center gap-2 p-3 text-center',
-    image: 'w-full aspect-[16/9]',
-    textColumn: 'h-28 items-center',
+    frame: 'h-full flex-col',
+    image: 'w-full aspect-[4/3]',
+    // Grows when the grid stretches the box to the height of the cards.
+    textColumn: 'h-36 shrink-0 grow items-center px-3 text-center',
     label: 'text-[9px] leading-3',
-    name: 'text-base leading-[22px]',
-    slogan: 'text-[13px] leading-[18px]',
+    name: 'text-xl leading-6',
+    slogan: 'text-[15px] leading-5 mt-1 line-clamp-4',
     sizes: 'sm:100vw md:304px',
   },
 }
@@ -52,11 +58,11 @@ const shape = computed(() => SHAPES[CLASSIFIED_POSITIONS[props.position]])
       class="group flex overflow-hidden bg-parchment border-4 border-double border-ink
              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-newsred"
       :class="shape.frame">
-      <span class="block shrink-0 overflow-hidden" :class="shape.image">
+      <span class="relative block shrink-0 overflow-hidden" :class="shape.image">
         <!-- The name beside it says what it is: the image is decoration. Lazy, so that the ears hidden on a small
-             screen are not downloaded. -->
+             screen are not downloaded. Out of the flow, so that its own proportions do not resize the frame. -->
         <NuxtImg v-if="classified" :src="classified.immagine" alt="" :sizes="shape.sizes" loading="lazy"
-          class="w-full h-full object-cover" />
+          class="absolute inset-0 w-full h-full object-cover" />
       </span>
       <span class="flex flex-col justify-center min-w-0" :class="shape.textColumn">
         <template v-if="classified">
@@ -67,7 +73,7 @@ const shape = computed(() => SHAPES[CLASSIFIED_POSITIONS[props.position]])
             :class="shape.name">
             {{ classified.nome }}
           </span>
-          <span class="font-body italic text-muted line-clamp-3" :class="shape.slogan">
+          <span class="font-body italic text-muted" :class="shape.slogan">
             {{ classified.slogan }}
           </span>
         </template>
