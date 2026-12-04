@@ -25,6 +25,7 @@ const isMounted = shallowRef(false)
 onMounted(() => { isMounted.value = true })
 
 const page = await usePageData('pages/home')
+const tickerDuration = computed(() => `${tickerSeconds(page.value?.ticker)}s`)
 const sections = await useSectionsWithArticles()
 const entries = computed(() => menuEntries(sections.value))
 </script>
@@ -34,7 +35,7 @@ const entries = computed(() => menuEntries(sections.value))
     <!-- Ticker -->
     <div class="bg-newsred text-white text-xs font-sans font-medium tracking-widest overflow-hidden">
       <div class="ticker-wrap py-1">
-        <div class="ticker-content flex gap-8 whitespace-nowrap">
+        <div class="ticker-content flex gap-8 whitespace-nowrap" :style="{ animationDuration: tickerDuration }">
           <!-- Twice: the animation scrolls by half, so the second copy takes the place of the first. -->
           <template v-for="copy in 2" :key="copy">
             <span v-for="(item, i) in page?.ticker" :key="i" class="flex items-center gap-3">
@@ -113,7 +114,7 @@ const entries = computed(() => menuEntries(sections.value))
 
 .ticker-content {
   display: inline-flex;
-  animation: ticker 35s linear infinite;
+  animation: ticker linear infinite;
 }
 
 @keyframes ticker {
