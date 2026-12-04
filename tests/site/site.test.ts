@@ -7,7 +7,8 @@ import { SECTIONS } from '../../app/utils/sections'
 import { articleAddress, articleFiles, readArticle, readPageFile } from '../../scripts/content-files'
 
 const OUTPUT = fileURLToPath(new URL('../../.output/public', import.meta.url))
-const STATIC_PAGES = ['/', '/news', '/about']
+const STATIC_PAGES = ['/', '/news', '/about', '/pubblicita']
+const CLASSIFIEDS_PAGE = '/pubblicita'
 const DEFAULT_SOCIAL_IMAGE = '/images/og-default.png'
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno',
   'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
@@ -280,6 +281,7 @@ describe('generated site', () => {
     { path: '/', image: DEFAULT_SOCIAL_IMAGE },
     { path: '/news', image: DEFAULT_SOCIAL_IMAGE },
     { path: '/about', image: aboutPage.hero.image },
+    { path: CLASSIFIEDS_PAGE, image: DEFAULT_SOCIAL_IMAGE },
     ...articles.map(({ path, image }) => ({ path, image: image ?? DEFAULT_SOCIAL_IMAGE })),
   ]
 
@@ -301,6 +303,45 @@ describe('generated site', () => {
     const pages = files.filter(file => /\.(html|json)$/.test(file))
     expect(pages).not.toEqual([])
     expect(pages.filter(file => read(file).includes('/_ipx/'))).toEqual([])
+  })
+
+  // The places of the classifieds are in the generated page, empty: the browser fills them after mount, so they do not
+  // move the page and are not the same for every reader.
+  const placesOf = (path: string) =>
+    [...read(pageFile(path)).matchAll(/\sdata-classified="([^"]+)"/g)].map(([, position]) => position)
+  const EARS = ['ear-left', 'ear-right']
+
+  it.each([
+    { path: '/', places: [...EARS, 'home-strip', 'home-column', 'home-grid', 'footer'] },
+    { path: '/news', places: [...EARS, 'news-strip', 'news-grid', 'footer'] },
+    { path: '/about', places: [...EARS, 'footer'] },
+    ...articles.map(({ path }) => ({ path, places: [...EARS, 'article-text', 'article-end', 'footer'] })),
+  ])('$path has the places of its classifieds', ({ path, places }) => {
+    expect(placesOf(path).sort()).toEqual([...places].sort())
+  })
+
+  const { inserzioni } = readPageFile('inserzioni').data as { inserzioni: { nome: string }[] }
+  // The data of the page travel in a <script>: only what the reader can see counts.
+  const markupOf = (path: string) => read(pageFile(path)).replace(/<script\b.*?<\/script>/gs, '')
+
+  it.each(ALL_PAGES)('%s names no classified and links to none: they are drawn in the browser', (path) => {
+    expect(inserzioni).not.toEqual([])
+    expect(inserzioni.filter(({ nome }) => markupOf(path).includes(nome))).toEqual([])
+    expect(markupOf(path)).not.toContain(`href="${CLASSIFIEDS_PAGE}"`)
+  })
+
+  it('/pubblicita has no classified, no form and no address to write to', () => {
+    expect(placesOf(CLASSIFIEDS_PAGE)).toEqual([])
+    expect(markupOf(CLASSIFIEDS_PAGE)).not.toMatch(/<(form|input|textarea|select)\b|mailto:/)
+    expect(bodyOf(CLASSIFIEDS_PAGE)).not.toMatch(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i)
+  })
+
+  it('/pubblicita says that no space is sold and no contact is collected', () => {
+    expect(bodyOf(CLASSIFIEDS_PAGE)).toContain('non vendiamo spazi veri e non raccogliamo contatti')
+  })
+
+  it('menu and footer do not offer /pubblicita', () => {
+    for (const tag of ['header', 'footer'] as const) expect(blockOf('/', tag)).not.toContain(`href="${CLASSIFIEDS_PAGE}"`)
   })
 
   it('the 404 page exists', () => {

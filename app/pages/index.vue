@@ -47,7 +47,8 @@ usePageSeo({
       <!-- Sidebar: below on mobile, on the right on desktop -->
       <aside class="flex flex-col gap-4 md:gap-6
                     border-t border-rule pt-4 md:border-t-0 md:pt-0">
-        <article v-for="art in sidebar" :key="art.id" class="border-b border-rule pb-4 last:border-0 last:pb-0">
+        <article v-for="art in sidebar" :key="art.id"
+          class="border-b border-rule pb-4 last-of-type:border-0 last-of-type:pb-0">
           <SectionLabel :section="art.sezione" />
           <NuxtLink :to="articlePath(art.stem)">
             <h3 class="font-serif text-sm md:text-base font-bold leading-snug
@@ -60,13 +61,18 @@ usePageSeo({
           </p>
           <p class="text-xs font-sans text-muted mt-1">{{ formatDate(art.date) }}</p>
         </article>
+        <!-- Not on a phone: there it would come right before the strip below. -->
+        <ClassifiedSlot position="home-column" class="hidden md:block" />
       </aside>
     </div>
+
+    <ClassifiedSlot position="home-strip" class="mb-6 md:mb-8" />
 
     <HoroscopeBox />
 
     <!-- 3-COLUMN GRID → 1 on mobile, 2 on tablet, 3 on desktop -->
-    <ArticleGrid :articles="grid" class="border-b border-rule pb-6 md:pb-8 mb-6 md:mb-8" />
+    <ArticleGrid :articles="grid" classified-position="home-grid"
+      class="border-b border-rule pb-6 md:pb-8 mb-6 md:mb-8" />
 
     <!-- Archive link -->
     <div class="text-center py-4">

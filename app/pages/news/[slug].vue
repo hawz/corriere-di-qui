@@ -13,6 +13,17 @@ if (!found.value) {
 // After the check the article is there, for the type too.
 const article = computed(() => found.value!)
 
+// The body cut in two around the classified in the text. If nothing follows the cut, the second part is empty and the
+// classified after the text is enough.
+const bodyParts = computed(() => {
+  const { body } = article.value
+  const [head, tail] = splitAfterParagraph(body.value, 2)
+  return {
+    head: { ...article.value, body: { ...body, value: head } },
+    tail: tail.length ? { ...article.value, body: { ...body, value: tail } } : null,
+  }
+})
+
 const allArticles = await useArticles()
 
 const currentIndex = computed(() => allArticles.value.findIndex(a => a.stem === stem))
@@ -64,10 +75,18 @@ usePageSeo({
     <!-- Hero image -->
     <ArticleImage :article="article" :sizes="ARTICLE_COLUMN_SIZES" class="aspect-[16/9] bg-rule mb-8" />
 
-    <!-- Article body -->
+    <!-- Article body. The classified stays outside `prose-article`, whose styles would reach its link and image. -->
     <div class="prose-article">
-      <ContentRenderer :value="article" />
+      <ContentRenderer :value="bodyParts.head" />
     </div>
+    <template v-if="bodyParts.tail">
+      <ClassifiedSlot position="article-text" class="mt-2 mb-8" />
+      <div class="prose-article">
+        <ContentRenderer :value="bodyParts.tail" />
+      </div>
+    </template>
+
+    <ClassifiedSlot position="article-end" class="mt-10" />
 
     <!-- Article navigation -->
     <div class="grid grid-cols-2 gap-6 border-t border-rule mt-12 pt-8">

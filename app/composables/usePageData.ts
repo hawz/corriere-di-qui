@@ -1,4 +1,5 @@
 // composables/usePageData.ts
+import type { Classified } from '~/utils/classifieds'
 
 /** The data of the pages in `content/pages/`, one per file. */
 interface PageData {
@@ -13,6 +14,17 @@ interface PageData {
   'pages/oroscopo': {
     segni?: string[]
     previsioni?: string[]
+  }
+  'pages/inserzioni': {
+    inserzioni?: Classified[]
+  }
+  'pages/pubblicita': {
+    titolo?: string
+    descrizione?: string
+    avviso?: string
+    paragrafi?: string[]
+    listino?: { titolo?: string, voci?: { spazio: string, prezzo: string }[] }
+    chiusura?: string
   }
   'pages/about': {
     title?: string
