@@ -78,8 +78,11 @@ usePageSeo({
       </div>
     </div>
 
+    <!-- With no cards it would come right before the strip above the footer. -->
+    <ClassifiedSlot v-if="rest.length" position="news-strip" class="mb-6 md:mb-8" />
+
     <!-- Article grid -->
-    <ArticleGrid :articles="rest" />
+    <ArticleGrid :articles="rest" classified-position="news-grid" />
 
     <!-- No results -->
     <div v-if="filtered.length === 0" class="text-center py-20 text-muted font-body italic">

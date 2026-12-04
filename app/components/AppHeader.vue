@@ -46,7 +46,11 @@ const entries = computed(() => menuEntries(sections.value))
     </div>
 
     <!-- Masthead -->
-    <div class="border-b-[3px] border-ink px-4 md:px-6 py-3 text-center">
+    <div class="relative border-b-[3px] border-ink px-4 md:px-6 py-3 text-center">
+      <!-- The ears: only where there is room beside title and motto, above the row with date and menu. -->
+      <ClassifiedSlot position="ear-left" class="hidden lg:block absolute left-6 top-1" />
+      <ClassifiedSlot position="ear-right" class="hidden lg:block absolute right-6 top-1" />
+
       <NuxtLink to="/">
         <h1 class="font-serif text-3xl md:text-5xl font-black tracking-tight leading-none text-ink">
           {{ SITE_NAME }}

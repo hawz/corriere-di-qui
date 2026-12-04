@@ -1,0 +1,17 @@
+# La pagina a cui porta ogni inserzione. Qui non si vendono spazi e non si raccolgono contatti.
+titolo: "Fare pubblicità sul Corriere di Qui"
+descrizione: "Come si compra uno spazio sul Corriere di Qui. Per ora non si compra: le inserzioni sono finte e non raccogliamo contatti."
+avviso: "Per ora non vendiamo spazi veri e non raccogliamo contatti. Le inserzioni che vede sul giornale sono finte, come le attività che le firmano."
+paragrafi:
+  - "Se è arrivato fin qui, una nostra inserzione ha funzionato. È il primo risultato misurabile del nostro ufficio commerciale, che non esiste."
+  - "Non c'è un modulo da compilare, non c'è un indirizzo a cui scrivere e nessun incaricato la richiamerà. L'incaricato, in ogni caso, avrebbe richiamato giovedì."
+listino:
+  titolo: "Il listino"
+  voci:
+    - spazio: "Orecchia accanto alla testata"
+      prezzo: "Non in vendita"
+    - spazio: "Striscia in mezzo alla pagina"
+      prezzo: "Non in vendita"
+    - spazio: "Riquadro"
+      prezzo: "Non in vendita, ma molto ammirato"
+chiusura: "Se la sua attività è inventata e ha sede in città, può darsi che la stiamo già pubblicizzando. Gratis, e senza avvisarla."
