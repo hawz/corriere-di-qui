@@ -15,13 +15,12 @@ const article = computed(() => found.value!)
 
 // The body cut in two around the classified in the text. If nothing follows the cut, the second part is empty and the
 // classified after the text is enough.
+const PARAGRAPHS_BEFORE_CLASSIFIED = 2
 const bodyParts = computed(() => {
   const { body } = article.value
-  const [head, tail] = splitAfterParagraph(body.value, 2)
-  return {
-    head: { ...article.value, body: { ...body, value: head } },
-    tail: tail.length ? { ...article.value, body: { ...body, value: tail } } : null,
-  }
+  const [head, tail] = splitAfterParagraph(body.value, PARAGRAPHS_BEFORE_CLASSIFIED)
+  const withNodes = (value: typeof head) => ({ ...article.value, body: { ...body, value } })
+  return { head: withNodes(head), tail: tail.length ? withNodes(tail) : null }
 })
 
 const allArticles = await useArticles()

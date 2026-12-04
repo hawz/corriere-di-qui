@@ -2,7 +2,7 @@
 import type { Classified, ClassifiedPosition } from '~/utils/classifieds'
 
 /** The classified drawn for each position of the page being read. */
-const useDrawn = () => useState<Partial<Record<ClassifiedPosition, Classified>>>('classified-draw', () => ({}))
+const useDrawnClassifieds = () =>useState<Partial<Record<ClassifiedPosition, Classified>>>('classified-draw', () => ({}))
 
 /** Whether the page being read has classifieds: all but theirs and the error page. */
 export function useShowsClassifieds() {
@@ -13,18 +13,18 @@ export function useShowsClassifieds() {
 }
 
 /** The classified of a position; none until the component is mounted. */
-export function useClassified(position: ClassifiedPosition) {
-  const drawn = useDrawn()
-  // The site is static: the HTML has only the empty places. A component may hydrate after the draw: it waits for its
+export function useClassified(position: MaybeRefOrGetter<ClassifiedPosition>) {
+  const drawn = useDrawnClassifieds()
+  // The site is static: the HTML has only the empty positions. A component may hydrate after the draw: it waits for its
   // own mount, so that it starts like the HTML.
   const isMounted = shallowRef(false)
   onMounted(() => { isMounted.value = true })
-  return computed(() => isMounted.value ? drawn.value[position] : undefined)
+  return computed(() => isMounted.value ? drawn.value[toValue(position)] : undefined)
 }
 
-/** Draws the classifieds after mount and at every change of page. The layout calls it, once for all the places. */
+/** Draws the classifieds after mount and at every change of page. The layout calls it, once for all the positions. */
 export async function useClassifiedDraw() {
-  const drawn = useDrawn()
+  const drawn = useDrawnClassifieds()
   const route = useRoute()
   // What needs the component goes before the `await`. The component mounts only after it: by then the data are here.
   let classifieds: Classified[] = []

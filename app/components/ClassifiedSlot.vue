@@ -1,4 +1,4 @@
-<!-- The place of a classified. The frame is in the HTML at its final size, so nothing moves when the browser fills it
+<!-- The position of a classified. The frame is in the HTML at its final size, so nothing moves when the browser fills it
      after mount. Margins and the widths where it shows come from the page. -->
 <script setup lang="ts">
 import { NuxtLink } from '#components'
@@ -12,7 +12,7 @@ const SHAPES = {
     root: 'w-60',
     frame: 'h-[84px] items-center gap-2 px-2',
     image: 'w-11 h-11',
-    text: '',
+    textColumn: '',
     label: 'text-[7px] leading-[10px]',
     name: 'text-xs leading-[14px]',
     slogan: 'text-[9.5px] leading-3',
@@ -23,7 +23,7 @@ const SHAPES = {
     root: '',
     frame: 'h-32 items-center justify-center gap-3 md:gap-4 px-3',
     image: 'w-20 h-20',
-    text: '',
+    textColumn: '',
     label: 'text-[9px] leading-3',
     name: 'text-base md:text-lg leading-5',
     slogan: 'text-xs md:text-[13px] leading-4',
@@ -33,7 +33,7 @@ const SHAPES = {
     root: '',
     frame: 'h-full flex-col justify-center gap-2 p-3 text-center',
     image: 'w-full aspect-[16/9]',
-    text: 'h-28 items-center',
+    textColumn: 'h-28 items-center',
     label: 'text-[9px] leading-3',
     name: 'text-base leading-[22px]',
     slogan: 'text-[13px] leading-[18px]',
@@ -42,7 +42,7 @@ const SHAPES = {
 }
 
 const showsClassifieds = useShowsClassifieds()
-const classified = useClassified(props.position)
+const classified = useClassified(() => props.position)
 const shape = computed(() => SHAPES[CLASSIFIED_POSITIONS[props.position]])
 </script>
 
@@ -58,7 +58,7 @@ const shape = computed(() => SHAPES[CLASSIFIED_POSITIONS[props.position]])
         <NuxtImg v-if="classified" :src="classified.immagine" alt="" :sizes="shape.sizes" loading="lazy"
           class="w-full h-full object-cover" />
       </span>
-      <span class="flex flex-col justify-center min-w-0" :class="shape.text">
+      <span class="flex flex-col justify-center min-w-0" :class="shape.textColumn">
         <template v-if="classified">
           <span class="block uppercase tracking-[0.2em] font-sans font-medium text-muted" :class="shape.label">
             Pubblicità

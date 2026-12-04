@@ -305,19 +305,19 @@ describe('generated site', () => {
     expect(pages.filter(file => read(file).includes('/_ipx/'))).toEqual([])
   })
 
-  // The places of the classifieds are in the generated page, empty: the browser fills them after mount, so they do not
+  // The positions of the classifieds are in the generated page, empty: the browser fills them after mount, so they do not
   // move the page and are not the same for every reader.
-  const placesOf = (path: string) =>
+  const positionsOf = (path: string) =>
     [...read(pageFile(path)).matchAll(/\sdata-classified="([^"]+)"/g)].map(([, position]) => position)
   const EARS = ['ear-left', 'ear-right']
 
   it.each([
-    { path: '/', places: [...EARS, 'home-strip', 'home-column', 'home-grid', 'footer'] },
-    { path: '/news', places: [...EARS, 'news-strip', 'news-grid', 'footer'] },
-    { path: '/about', places: [...EARS, 'footer'] },
-    ...articles.map(({ path }) => ({ path, places: [...EARS, 'article-text', 'article-end', 'footer'] })),
-  ])('$path has the places of its classifieds', ({ path, places }) => {
-    expect(placesOf(path).sort()).toEqual([...places].sort())
+    { path: '/', positions: [...EARS, 'home-strip', 'home-column', 'home-grid', 'footer'] },
+    { path: '/news', positions: [...EARS, 'news-strip', 'news-grid', 'footer'] },
+    { path: '/about', positions: [...EARS, 'footer'] },
+    ...articles.map(({ path }) => ({ path, positions: [...EARS, 'article-text', 'article-end', 'footer'] })),
+  ])('$path has the positions of its classifieds', ({ path, positions }) => {
+    expect(positionsOf(path).sort()).toEqual([...positions].sort())
   })
 
   const { inserzioni } = readPageFile('inserzioni').data as { inserzioni: { nome: string }[] }
@@ -331,7 +331,7 @@ describe('generated site', () => {
   })
 
   it('/pubblicita has no classified, no form and no address to write to', () => {
-    expect(placesOf(CLASSIFIEDS_PAGE)).toEqual([])
+    expect(positionsOf(CLASSIFIEDS_PAGE)).toEqual([])
     expect(markupOf(CLASSIFIEDS_PAGE)).not.toMatch(/<(form|input|textarea|select)\b|mailto:/)
     expect(bodyOf(CLASSIFIEDS_PAGE)).not.toMatch(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i)
   })

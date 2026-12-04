@@ -7,9 +7,6 @@ export interface Classified {
   immagine: string
 }
 
-/** The page every classified leads to. It shows none. */
-export const CLASSIFIEDS_PAGE_PATH = '/pubblicita'
-
 /** The places where a classified can appear, each with its shape. No page has all of them. */
 export const CLASSIFIED_POSITIONS = {
   'ear-left': 'ear',
@@ -45,12 +42,21 @@ export function drawClassifieds<T, P extends string>(
   return drawn
 }
 
+// A node of the body of an article is a text or `[tag, props, ...children]`.
+const tagOf = (node: unknown) => Array.isArray(node) ? node[0] : undefined
+
+// A paragraph to the reader: Markdown also wraps in a `p` an image that stands alone.
+const isTextParagraph = (node: unknown) =>
+  Array.isArray(node) && node[0] === 'p' && node.slice(2).some(child => tagOf(child) !== 'img')
+
 /**
- * The body of an article cut after its `count`-th paragraph: where the classified in the text goes. The second part is
- * empty if nothing follows that paragraph, or if there are not so many.
+ * The body of an article cut after its `count`-th paragraph of text: where the classified in the text goes. The second
+ * part is empty if the reader would see nothing after that paragraph, or if there are not so many.
  */
 export function splitAfterParagraph<Node>(nodes: readonly Node[], count: number): [Node[], Node[]] {
   let paragraphs = 0
-  const cut = nodes.findIndex(node => Array.isArray(node) && node[0] === 'p' && ++paragraphs === count)
-  return cut === -1 ? [[...nodes], []] : [nodes.slice(0, cut + 1), nodes.slice(cut + 1)]
+  const cut = nodes.findIndex(node => isTextParagraph(node) && ++paragraphs === count)
+  // @nuxt/content ends with a <style> the body that has highlighted code: alone, it shows nothing.
+  const isLast = cut === -1 || nodes.slice(cut + 1).every(node => tagOf(node) === 'style')
+  return isLast ? [[...nodes], []] : [nodes.slice(0, cut + 1), nodes.slice(cut + 1)]
 }

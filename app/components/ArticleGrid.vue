@@ -10,16 +10,22 @@ const props = defineProps<{
 }>()
 
 const CARDS_BEFORE_CLASSIFIED = 2
-const before = computed(() => props.articles.slice(0, CARDS_BEFORE_CLASSIFIED))
-const after = computed(() => props.articles.slice(CARDS_BEFORE_CLASSIFIED))
+const cardsBefore = computed(() => props.articles.slice(0, CARDS_BEFORE_CLASSIFIED))
+const cardsAfter = computed(() => props.articles.slice(CARDS_BEFORE_CLASSIFIED))
+
+// A classified with no cards after it, alone in the last row, would come right before the strip above the footer:
+// there it does not show. With one card it is alone in one column; with two, also in two columns.
+const classifiedClass = computed(() => {
+  if (cardsAfter.value.length) return ''
+  return cardsBefore.value.length < CARDS_BEFORE_CLASSIFIED ? 'hidden sm:block' : 'hidden md:block'
+})
 </script>
 
 <template>
   <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 md:gap-8">
-    <BlogCard v-for="article in before" :key="article.id" :article="article" />
-    <!-- With no cards after it, on a phone it would come right before the strip above the footer. -->
+    <BlogCard v-for="article in cardsBefore" :key="article.id" :article="article" />
     <ClassifiedSlot v-if="classifiedPosition && articles.length" :position="classifiedPosition"
-      :class="{ 'hidden sm:block': !after.length }" />
-    <BlogCard v-for="article in after" :key="article.id" :article="article" />
+      :class="classifiedClass" />
+    <BlogCard v-for="article in cardsAfter" :key="article.id" :article="article" />
   </div>
 </template>

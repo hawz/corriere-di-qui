@@ -15,7 +15,8 @@ usePageSeo({
       <h2 class="font-serif text-3xl md:text-4xl font-black text-ink">{{ page.titolo }}</h2>
     </div>
 
-    <p class="font-body text-lg leading-relaxed text-ink bg-parchment border-4 border-double border-ink p-4 mb-6">
+    <!-- Not in the frame of the classifieds: this page shows none. -->
+    <p class="font-body text-lg leading-relaxed text-ink border-l-4 border-newsred pl-4 mb-6">
       {{ page.avviso }}
     </p>
 

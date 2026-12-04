@@ -48,9 +48,17 @@ describe('splitAfterParagraph', () => {
     expect(splitAfterParagraph(nodes, 2)).toEqual([nodes.slice(0, 4), nodes.slice(4)])
   })
 
+  it('does not count a paragraph made only of images', () => {
+    const image = ['p', {}, ['img', { src: '/images/foto.webp' }]]
+    const nodes = [paragraph('Uno.'), image, paragraph('Due.'), paragraph('Tre.')]
+    expect(splitAfterParagraph(nodes, 2)).toEqual([nodes.slice(0, 3), nodes.slice(3)])
+  })
+
   it.each([
     { when: 'the paragraph is the last node', nodes: [paragraph('Uno.'), paragraph('Due.')] },
     { when: 'there are fewer paragraphs', nodes: [paragraph('Uno.'), heading('Titolo')] },
+    // @nuxt/content ends with a <style> the body that has highlighted code.
+    { when: 'only styles follow', nodes: [paragraph('Uno.'), paragraph('Due.'), ['style', {}, 'html .shiki {}']] },
   ])('leaves nothing after the cut when $when', ({ nodes }) => {
     expect(splitAfterParagraph(nodes, 2)).toEqual([nodes, []])
   })
